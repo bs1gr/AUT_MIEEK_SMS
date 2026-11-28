@@ -1,8 +1,41 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.82
+**Current Version**: 1.18.83
 **Last Updated**: November 28, 2026
-**Status**: ✅ **v1.18.82 released 2026-11-25** (tag on `2aacc4291`, run by the assistant; the
+**Status**: ✅ **v1.18.83 released 2026-11-28** (tag on `7f548ee89`, run by the assistant; the
+owner: "release v1.18.83"). It carries PRs 510 and 511, under "In v1.18.83" below: the
+Attendance page lists only the courses taught on the selected day (511), and `pypdf` held below
+7.2 for the report PDF tests (510). **No database change:** v1.18.82 and v1.18.83 work on the same
+database. **The cloud VM runs v1.18.83** (below).
+
+- **Before the tag:** `RELEASE_READY` ran twice. The first run (with the suites: backend 2,538
+  passed, the frontend suite passed, never under 7.7 GB free, Docker Desktop stopped) stopped at
+  signing the local test installer: the timestamp server did not answer once. It answered
+  minutes later; the second run, with `-SkipTests` on the same code, made the release commit
+  `4fcbef6cf` and the local test installer (90,440,072 bytes, signed, never uploaded). The
+  hand-written notes commit `7f548ee89` passed `COMMIT_READY -Quick` in a clone (backend 2,538
+  passed); `DOCKER_BUILD_CHECK.ps1 -Version 1.18.83` on it: amd64 and arm64 in 5.4 min; CI/CD and
+  E2E green on the same commit.
+- **Smoke test before the release** (on `c8d46f79b`, the final code; scripts in
+  `D:\tmp\sms-tools\smoke83`): the released v1.18.82 Lite → the new build on one profile → v1.18.82
+  again, 17 + 15 + 6 checks, all passed; a browser walk of the new Lite as a teacher (14 pages)
+  and as an administrator (17), in English and Greek, clean; the Attendance course list by day, 8
+  checks in each language, all passed. No PostgreSQL run: no backend or database change since
+  v1.18.82, whose smoke ran on PostgreSQL 14.
+- **Verified on the published assets:** `SMS_Installer_1.18.83.exe` 87,735,688 bytes, SHA-256
+  `9643dc78…bc61` = GitHub's digest, Authenticode Valid, CN=AUT MIEEK, thumbprint
+  `2693C1B1…075D`, timestamped by DigiCert, file version v1.18.83, not the local build;
+  `SMS_Android_1.18.83.apk` 4,682,343 bytes, SHA-256 `d1db2bba…6e6f` = GitHub's digest,
+  `versionCode 118083`, signer `686fb6ed…d2ea` as before. The release text is identical to
+  `.github/RELEASE_NOTES_v1.18.83.md`.
+- **The cloud VM runs v1.18.83** (2026-11-28, 21:02 to 21:04 UTC, over SSH; the owner: "update
+  the VM to v1.18.83"): `git checkout v1.18.83` (`7f548ee89`), `docker compose up -d --build`
+  (105 s), healthy 130 s after the start. No migration and no pre-migration backup (none was
+  due); `/health` v1.18.83, the database connected, the migrations at head; the shared database
+  stays at `e5c1a7d9b3f2`. No forced backup (the daily one stays at about 15:56 UTC). Script:
+  `D:\tmp\sms-tools\vm_update_1_18_83.sh`.
+
+**Before that: v1.18.82 released 2026-11-25** (tag on `2aacc4291`, run by the assistant; the
 owner, offered it with the dead code: "do all suggested"). It carries PRs 502 to 509, under "In
 v1.18.82" below: the Semester Archive preview's 500 of v1.18.81 fixed (502), a failed student
 recorded as failed at the archive run and the course taken again fresh (503, todo 87), the
@@ -436,7 +469,7 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.82 (unreleased)
+### In v1.18.83
 
 **2026-11-28: `pypdf` held below 7.2** (found by a commit gate; no decision needed). The gate
 and CI install `requirements-dev.txt` with `--upgrade`, which took `pypdf` 7.2.0 that day. It
@@ -3443,9 +3476,9 @@ every point done and released in v1.18.81 or v1.18.82, all moved to part 5 of th
 403 on the Dashboard overview, since those roles no longer exist (PR 425 turned them into "No
 role").
 
-**On `main` since v1.18.82 (2026-11-28):** the Attendance page lists only the courses taught on
-the selected day (under "On `main` since v1.18.82" above); not released, a release needs the
-owner's word.
+**v1.18.83 released 2026-11-28** (the top of this plan): the Attendance page lists only the
+courses taught on the selected day; no database change. The cloud VM runs it since the same
+evening (the owner: "update the VM to v1.18.83").
 
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;
