@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.82
-**Last Updated**: November 25, 2026
+**Last Updated**: November 28, 2026
 **Status**: ✅ **v1.18.82 released 2026-11-25** (tag on `2aacc4291`, run by the assistant; the
 owner, offered it with the dead code: "do all suggested"). It carries PRs 502 to 509, under "In
 v1.18.82" below: the Semester Archive preview's 500 of v1.18.81 fixed (502), a failed student
@@ -444,6 +444,24 @@ reads the text of the report PDFs differently, and three tests of `test_late_is_
 failed (the lines they look for in a student report and in the course grade sheets). With
 7.1.1 all 13 pass. `pypdf` is a test dependency only, not in the app. A later move to 7.2 has to
 adapt those tests.
+
+**2026-11-28: the Attendance page lists only the courses taught on the day** (the owner: "when I
+select course, should show only the [courses] available at the day selected / current day"; asked
+two questions, the owner chose "any weekday clickable" and "a Show all courses tick box").
+- The course list holds the courses with enrolments whose weekly schedule has the selected day,
+  today until a day is picked. A course without a schedule is always listed (it has no day to go
+  by). The selected course always stays listed, so a date with records outside the schedule
+  (todo 72) keeps its course.
+- Every school day opens in the calendar, also one the selected course does not teach on (dashed,
+  "Not in this course's schedule"). Picking such a day clears the course, and the list shows that
+  day's courses. Weekends stay closed.
+- "Show all courses" (off by default, not remembered) lists every course and keeps the selected
+  course on any day, for a make-up lesson. With no course on the day, the list says so.
+- One rule for "the course teaches on this date" (`features/attendance/utils/courseSchedule.ts`)
+  serves the calendar and the list; it also reads "Mon" and "0" as Monday, as the period count did.
+- Tests: `courseSchedule.test.ts` and `AttendanceCoursesOfTheDay.test.tsx` (5 tests, all 5 fail
+  on the old code); a browser walk on a scratch server (SQLite, three courses: Mondays, Tuesdays,
+  none), English and Greek, 10 checks each, no failed request.
 
 ### In v1.18.82
 
@@ -3424,6 +3442,10 @@ every point done and released in v1.18.81 or v1.18.82, all moved to part 5 of th
 (the earlier moves are listed at the end of this list). Moot: `viewer` and `guest` getting
 403 on the Dashboard overview, since those roles no longer exist (PR 425 turned them into "No
 role").
+
+**On `main` since v1.18.82 (2026-11-28):** the Attendance page lists only the courses taught on
+the selected day (under "On `main` since v1.18.82" above); not released, a release needs the
+owner's word.
 
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;
