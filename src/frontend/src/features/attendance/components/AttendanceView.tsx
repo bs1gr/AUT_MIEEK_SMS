@@ -17,6 +17,7 @@ import type { Course, Student, TeachingScheduleEntry } from '@/types';
 import apiClient from '@/api/api';
 import { getPendingAttendanceSyncCount } from '@/features/attendance/utils/offlineAttendanceQueue';
 import { periodsOutsideSchedule, recordedPeriodsOn, sheetPeriods } from '@/features/attendance/utils/outsideSchedule';
+import { courseListedOn, courseTeachesOn, isSchoolDay } from '@/features/attendance/utils/courseSchedule';
 import { useAttendanceSaveSync, type RawAttendanceRecord } from '../hooks/useAttendanceSaveSync';
 import AttendanceCalendar from './AttendanceCalendar';
 import AttendanceQuickActions from './AttendanceQuickActions';
@@ -88,6 +89,9 @@ const AttendanceView: React.FC<Props> = ({ courses, students }) => {
   const [selectedCourse, setSelectedCourse] = useState<number | ''>('');
   const [localCourses, setLocalCourses] = useState<Course[]>(courses || []);
   const [coursesWithEnrollment, setCoursesWithEnrollment] = useState<Set<number>>(new Set());
+  // The course list holds only the courses taught on the selected day (today until one is
+  // picked); ticked, it holds every course, for a make-up lesson outside the schedule.
+  const [showAllCourses, setShowAllCourses] = useState(false);
   const [attendanceRecords, setAttendanceRecords] = useState<Record<string, string>>({});
   const [attendanceRecordIds, setAttendanceRecordIds] = useState<Record<string, number>>({}); // Track API record IDs
   const [dailyPerformance, setDailyPerformance] = useState<Record<string, number>>({});
@@ -728,46 +732,44 @@ const AttendanceView: React.FC<Props> = ({ courses, students }) => {
   const isToday = (date?: Date | null) => date ? date.toDateString() === new Date().toDateString() : false;
   const isSelected = (date?: Date | null) => date && selectedDate ? date.toDateString() === selectedDate.toDateString() : false;
 
-  // Check if a specific date is a teaching day for the selected course
+  // Whether the date is a teaching day of the selected course (every school day without one)
   const isTeachingDay = (date?: Date | null) => {
     if (!date) return false;
-    const weekday = date.getDay(); // 0=Sun, 6=Sat
-    if (weekday === 0 || weekday === 6) return false; // weekends are never school days
+    if (!selectedCourse) return isSchoolDay(date);
+    return courseTeachesOn(localCourses.find((c) => c.id === selectedCourse), date);
+  };
 
-    // If no course selected, show all weekdays
-    if (!selectedCourse) return true;
+  // Any school day opens, also one the selected course does not teach on: picking it lists that
+  // day's courses (see handleSelectDate).
+  const isSelectableDay = (date?: Date | null) => Boolean(date && isSchoolDay(date));
 
+  // The courses the list offers: those with enrolments that teach on the selected day (today
+  // until a day is picked); a course without a schedule always. The selected course always
+  // stays, so a date with records outside the schedule (plan todo 72) keeps its course.
+  const listDateStr = formatLocalDate(selectedDate ?? new Date());
+  // Noon, so the weekday name cannot shift a day in the time zone the settings choose.
+  const listDay = useMemo(() => new Date(`${listDateStr}T12:00:00`), [listDateStr]);
+  const listDayName = formatWeekday(listDay, localeOverride);
+  const courseOptions = useMemo(
+    () =>
+      localCourses.filter(
+        (c) =>
+          coursesWithEnrollment.has(c.id) &&
+          (showAllCourses || c.id === selectedCourse || courseListedOn(c, listDay))
+      ),
+    [localCourses, coursesWithEnrollment, showAllCourses, selectedCourse, listDay]
+  );
+
+  // A day the selected course does not teach on (and holds no records of it) clears the course,
+  // so the list shows that day's courses. With every course listed, the course stays: a make-up
+  // lesson is recorded on the day it took place.
+  const handleSelectDate = (date: Date) => {
+    setSelectedDate(date);
+    if (!selectedCourse || showAllCourses) return;
     const course = localCourses.find((c) => c.id === selectedCourse);
-    const sched = course?.teaching_schedule;
-
-    // If no schedule defined, allow all weekdays
-    if (!sched) return true;
-
-    const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-    const dayName = dayNames[date.getDay()];
-    // Map weekday to 0-based index where 0=Monday, 1=Tuesday, etc. (not ISO)
-    const weekdayIndex = weekday === 0 ? 6 : weekday - 1; // Convert: Sun(0)->6, Mon(1)->0, Tue(2)->1, etc.
-
-    // Support both array-of-objects and map-of-days
-    if (Array.isArray(sched)) {
-    if ((sched as TeachingScheduleEntry[]).length === 0) return true; // empty schedule -> allow all weekdays
-    return (sched as TeachingScheduleEntry[]).some((p: TeachingScheduleEntry) =>
-        p.day === dayName ||
-        p.day === dayName.toLowerCase() ||
-        p.day === String(weekdayIndex) ||
-        parseInt(p.day, 10) === weekdayIndex
-      );
+    if (!courseTeachesOn(course, date) && !datesWithAttendance.has(formatLocalDate(date))) {
+      setSelectedCourse('');
     }
-    if (typeof sched === 'object') {
-      const keys = Object.keys(sched as Record<string, TeachingScheduleEntry | undefined>);
-      if (keys.length === 0) return true; // empty map -> allow all weekdays
-      return Boolean(
-        (sched as Record<string, TeachingScheduleEntry | undefined>)[dayName] ||
-        (sched as Record<string, TeachingScheduleEntry | undefined>)[dayName.toLowerCase()] ||
-        (sched as Record<string, TeachingScheduleEntry | undefined>)[String(weekdayIndex)]
-      );
-    }
-    return true;
   };
 
   const setAttendance = (studentId: number, status: string, periodNumber?: number) => {
@@ -991,10 +993,11 @@ const AttendanceView: React.FC<Props> = ({ courses, students }) => {
           dayNamesShort={dayNamesShort}
           days={days}
           isTeachingDay={isTeachingDay}
+          isSelectableDay={isSelectableDay}
           isToday={isToday}
           isSelected={isSelected}
           datesWithAttendance={datesWithAttendance}
-          setSelectedDate={setSelectedDate}
+          setSelectedDate={handleSelectDate}
         />
 
         {/* Sidebar */}
@@ -1011,10 +1014,31 @@ const AttendanceView: React.FC<Props> = ({ courses, students }) => {
               data-testid="attendance-course-select"
             >
               <option value="">{t('selectCourse') || 'Select course'}</option>
-              {localCourses.filter((c) => coursesWithEnrollment.has(c.id)).map((c) => (
+              {courseOptions.map((c) => (
                 <option key={c.id} value={c.id}>{c.course_code} - {c.course_name}</option>
               ))}
             </select>
+            {!showAllCourses && coursesWithEnrollment.size > 0 && courseOptions.length === 0 && (
+              <p className="mt-2 text-sm text-gray-600" data-testid="attendance-no-course-on-day">
+                {t('noCourseScheduledOn', { day: listDayName }) ||
+                  `No course is taught on ${listDayName}.`}
+              </p>
+            )}
+            <label className="mt-3 flex items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={showAllCourses}
+                onChange={(e) => setShowAllCourses(e.target.checked)}
+                data-testid="attendance-show-all-courses"
+              />
+              {t('showAllCourses') || 'Show all courses'}
+            </label>
+            {!showAllCourses && (
+              <p className="mt-1 text-xs text-gray-500">
+                {t('coursesOfTheDayHint', { day: listDayName }) ||
+                  `Showing the courses taught on ${listDayName}.`}
+              </p>
+            )}
           </div>
 
           {evaluationCategories.length > 0 && (

@@ -90,6 +90,12 @@ export default {
   periodOutsideScheduleLabel: 'Period {{number}} (outside the schedule)',
   attendanceOutsideSchedulePeriods: 'Period(s) {{periods}} of this date hold attendance, although the course\'s schedule no longer gives this day so many periods. They are shown here and still count in the absence limits.',
   attendanceOutsideScheduleDay: 'The course\'s schedule no longer has this day, but attendance was recorded on it. It is shown here and still counts in the absence limits.',
+  // The course list holds the courses taught on the selected day
+  showAllCourses: 'Show all courses',
+  coursesOfTheDayHint: 'Showing the courses taught on {{day}}.',
+  noCourseScheduledOn: 'No course is taught on {{day}}. Pick another day, or tick "Show all courses".',
+  notInCourseScheduleLegend: 'Not in this course\'s schedule',
+  notInCourseScheduleDayTitle: 'Not in this course\'s schedule: shows the courses of this day',
   selectedDate: 'Selected date',
   noDateSelected: 'No date selected',
   autosavePending: 'Changes pending...',
