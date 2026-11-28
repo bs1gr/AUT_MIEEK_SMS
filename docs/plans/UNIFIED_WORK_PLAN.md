@@ -436,6 +436,15 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
+### On `main` since v1.18.82 (unreleased)
+
+**2026-11-28: `pypdf` held below 7.2** (found by a commit gate; no decision needed). The gate
+and CI install `requirements-dev.txt` with `--upgrade`, which took `pypdf` 7.2.0 that day. It
+reads the text of the report PDFs differently, and three tests of `test_late_is_attended.py`
+failed (the lines they look for in a student report and in the course grade sheets). With
+7.1.1 all 13 pass. `pypdf` is a test dependency only, not in the app. A later move to 7.2 has to
+adapt those tests.
+
 ### In v1.18.82
 
 **2026-11-24: the dead code of the analytics and reports rework removed** (todo 75 stage 6; the
