@@ -58,6 +58,20 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.83] - 2026-11-28
+
+### Features
+- **attendance**: list only the courses taught on the selected day (#511)
+
+### Bug Fixes
+- **deps**: hold pypdf below 7.2 for the report PDF tests (#510)
+
+### Documentation
+- **plan**: move closed todos 75-78, 80-85 and 87 to the archive; open work as of 2026-11-25
+- **plan**: the cloud VM runs v1.18.82; shared DB at e5c1a7d9b3f2
+- **plan**: v1.18.82 released and verified; the cloud VM still on v1.18.81
+
 ## [1.18.82] - 2026-11-25
 
 ### Features
@@ -5215,6 +5229,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
