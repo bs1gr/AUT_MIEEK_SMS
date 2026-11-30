@@ -22,14 +22,13 @@ The staging environment had accumulated **466 failed deployments** due to:
 
 New pre-flight check verifies self-hosted runner is reachable before attempting deployment.
 
-### 3. Improved Deployment Cleanup
-**File**: `.github/workflows/cleanup-deployments.yml`
+### 3. Deployment Cleanup
+**File**: `.github/workflows/repo-housekeeping.yml` (since 2026-11-30; it replaced
+`cleanup-deployments.yml`, which cleaned `staging` only)
 
-**Changes**:
-- Schedule changed from monthly to **weekly** (Monday 2 AM UTC)
-- Default environment changed to `staging` 
-- Default `keep_count` increased from 1 to 3 recent deployments
-- Improved logging and status reporting
+- Runs **daily** at 02:00 UTC
+- Keeps the 3 most recent deployments of **every** environment and deletes the rest
+- The run's summary page counts what was deleted
 
 ## How to Clean Up Old Deployments
 
@@ -48,13 +47,11 @@ done
 
 ### Option 2: Use Cleanup Workflow
 
-1. Go to **Actions** → **Cleanup Deployments**
-2. Click **Run workflow**
-3. Select environment: `staging`
-4. Set `keep_count`: `3` (keeps 3 most recent)
-5. Set `dry_run`: `true` (preview first)
-6. Run and verify the preview
-7. Re-run with `dry_run`: `false` to actually delete
+1. Go to **Actions** → **Repository Housekeeping**
+2. Click **Run workflow** (`dry_run` is ticked by default: preview first)
+3. Read the table on the run's summary page
+4. Re-run with `dry_run` unticked to actually delete (it also cleans old runs, artifacts and
+   caches of closed pull requests)
 
 ### Option 3: Delete All and Start Fresh
 

@@ -471,6 +471,38 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-11-30: one cleanup workflow that deletes, `repo-housekeeping.yml`** (the owner: "a
+workflow ... to do a comprehensive cleanup of all the github useless log files, old workflows,
+residues ... instead, now are various workflows that running without a tidy up logic"; scope,
+retention and "dry run first, then purge" chosen by the owner the same day). Found: 7,832 runs
+on record, 4,896 artifacts (3.2 GB), caches at 10.9 GB, yet `orchestrated-maintenance.yml`
+reported success every night. Its `gh run list` had no `--limit`, so it saw only the newest 20
+runs and deleted 0 (last night's log: "Deleted 0 old artifacts"). The real cleanup,
+`maintenance-consolidated.yml` and `cleanup-workflow-runs.yml`, had gone in an unrelated
+security commit (`10c55b328`, 2026-09-15). The new workflow, daily at 02:00 UTC, rules in
+`scripts/ci/repo_housekeeping.py` (27 tests in `scripts/tests/test_repo_housekeeping.py`; not in
+`.github/scripts/`, which the installer and the backend image pack): runs older than 30 days
+(kept: the newest 10 of each existing workflow, release runs, an open pull request's runs,
+unfinished runs), artifacts older than 14 days, caches of closed pull requests, deployments
+beyond 3 per environment (every environment, not just staging: about 25 staging deployments
+appear a day), and the stale job of `stale.yml` unchanged. It counts what it deleted on the run
+page, deletes about a second apart (GitHub's advice; it backs off on the secondary rate limit),
+stops at 500 deletions or a low allowance (`GITHUB_TOKEN`: 1,000 requests an hour for the whole
+repository) and continues next run, and fails on a failed deletion. It deletes only on its
+schedule or a manual run with `dry_run` unticked; a manual run is a dry run by default, and a
+pull request that changes it runs the 27 tests (nothing else in CI runs `scripts/tests`) and a
+dry run on GitHub. Removed: `orchestrated-maintenance.yml`,
+`cleanup-deployments.yml`, `stale.yml`, and as noise `codebase-cleanup.yml`,
+`docs-organization.yml` (weekly reports nobody read) and `reset-workflows.yml` (the owner kept
+it on 2026-11-16, todo 54; removed now by the owner's choice; `scripts/ops/reset-workflows.ps1`
+stays). `release-asset-sanitizer.yml` no longer runs after every CI run (114 of the last 1,000
+runs): CI has no release-event runs any more; its release events and daily run stay. A local
+dry run against the repository (read-only, the owner's `gh` login): 3,512 runs (created
+2026-09-11 to 10-31), 1,503 more artifacts (11-01 to 11-16), 47 caches and 25 deployments to
+delete. **Waits for the owner:** the go on the counts of the pull request's dry run; the merge
+comes only then, since the schedule deletes from its first night. Repository setting left
+alone: artifact and log retention stays at 90 days (lowering it also shortens logs).
+
 **2026-11-30: `pypdf` 7.2 for the tests** (Dependabot #514; no decision needed). 7.2 prints a
 table row of the report PDFs on one line, its cells apart by spaces, where 7.1 put each cell
 (and each line a cell wraps onto) on a line of its own. The three tests held back on
@@ -3505,6 +3537,10 @@ role").
 courses taught on the selected day; no database change. The cloud VM runs it since the same
 evening (the owner: "update the VM to v1.18.83").
 
+**GitHub housekeeping (2026-11-30, under "On `main` since v1.18.83"):** the owner chose "dry run
+first, then purge". Left: the owner's go on the counts of the pull request's dry run on GitHub,
+then the merge and runs of 500 until the backlog (about 5,000 items) is gone.
+
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;
 since v1.18.72 it reports to a monitoring service, and a failed backup puts a notice in the
@@ -3588,7 +3624,8 @@ word: the next release.
         the ephemeral public IP now matters for mail: if it changes, the new address must be
         authorised in Brevo.
     - ~~**Left:** (a) nothing to set up; a real alarm was not tried.~~ (b) The five manual-only
-      workflows without a run on record stay, by the owner's choice: `reset-workflows.yml`,
+      workflows without a run on record stay, by the owner's choice: `reset-workflows.yml`
+      (removed 2026-11-30, the owner's choice with the housekeeping workflow),
       `archive-legacy-releases.yml`, `fetch-code-scanning-sarif.yml`, `upload-sarif.yml`,
       `sync-installer-artifact.yml`. ~~(c) No mail is configured on the VM: the activation
       email of an approved account cannot be sent from there (the administrator gets the

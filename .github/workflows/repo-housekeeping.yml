@@ -1,0 +1,121 @@
+name: Repository Housekeeping
+
+# The one cleanup workflow of this repository. It replaced orchestrated-maintenance.yml (whose
+# cleanup deleted nothing: `gh run list` without --limit only saw the newest 20 runs),
+# cleanup-deployments.yml (staging only) and stale.yml (its job is copied below).
+#
+# What it deletes and keeps is in scripts/ci/repo_housekeeping.py; the run's summary page counts
+# what was actually deleted. GITHUB_TOKEN allows 1,000 API requests an hour for the whole
+# repository, so one run deletes at most `max_deletes` items and the next run continues.
+#
+# It deletes only on its schedule and on a manual run with `dry_run` unticked. A manual run is a
+# dry run by default, and a pull request that changes it runs the script's tests and a dry run
+# against the real repository.
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # daily, 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: only report what would be deleted'
+        required: false
+        type: boolean
+        default: true
+      max_deletes:
+        description: 'Most items to delete in this run (GITHUB_TOKEN: 1,000 API requests an hour)'
+        required: false
+        type: number
+        default: 500
+  pull_request:
+    paths:
+      - '.github/workflows/repo-housekeeping.yml'
+      - 'scripts/ci/repo_housekeeping.py'
+      - 'scripts/tests/test_repo_housekeeping.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  # Deleting runs (schedule, manual) one at a time; a pull request's dry run apart from them.
+  group: repo-housekeeping-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  actions-cleanup:
+    name: Delete old runs, artifacts, caches and deployments
+    runs-on: ubuntu-latest
+    timeout-minutes: 45  # 500 deletions about a second apart, plus the lists
+    permissions:
+      actions: write        # runs, artifacts, caches
+      deployments: write
+      pull-requests: read   # open pull requests; is a cache's pull request closed?
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts/ci
+            scripts/tests
+          fetch-depth: 1
+
+      - name: Set up Python for the tests
+        if: github.event_name == 'pull_request'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Test the rules
+        if: github.event_name == 'pull_request'
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest scripts/tests/test_repo_housekeeping.py -q -p no:cacheprovider
+
+      - name: Clean up
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+          MAX_DELETES: ${{ inputs.max_deletes || 500 }}
+        run: |
+          args=(--max-deletes "$MAX_DELETES")
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 scripts/ci/repo_housekeeping.py "${args[@]}"
+
+  stale:
+    name: Mark and close stale issues and pull requests
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run)
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@v11
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+          stale-issue-message: >
+            This issue has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 14 days if no further activity occurs.
+            Thank you for your contributions!
+          stale-issue-label: 'stale'
+          days-before-issue-stale: 60
+          days-before-issue-close: 14
+          exempt-issue-labels: 'pinned,security,bug,enhancement'
+
+          stale-pr-message: >
+            This pull request has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 7 days if no further activity occurs.
+            Please update your PR or comment if it's still relevant.
+          stale-pr-label: 'stale'
+          days-before-pr-stale: 30
+          days-before-pr-close: 7
+          exempt-pr-labels: 'pinned,security,dependencies'
+
+          close-issue-message: 'This issue was closed due to inactivity. Feel free to reopen if needed.'
+          close-pr-message: 'This PR was closed due to inactivity. Feel free to reopen if still relevant.'
+
+          operations-per-run: 100
