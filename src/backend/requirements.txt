@@ -12,11 +12,11 @@ pydantic==2.14.4
 email-validator==2.4.0
 python-multipart==0.0.34  # Dependabot #185-197 fixed in >=0.0.31
 openpyxl==3.1.5
-reportlab==5.1.0
+reportlab==5.1.2
 pydantic-settings==2.16.3
 alembic==1.20.1
 psutil==7.2.2
-httpx==0.28.1
+httpx==0.29.0
 requests==2.34.2
 slowapi==0.1.10
 fastapi-csrf-protect==1.0.7
@@ -29,7 +29,7 @@ opentelemetry-sdk==1.45.2
 opentelemetry-exporter-otlp==1.45.2
 opentelemetry-instrumentation-fastapi==0.66b2
 opentelemetry-semantic-conventions==0.66b2
-redis==8.1.0
+redis==8.2.0
 psycopg2-binary==2.9.13
 pandas==3.1.1
 protobuf==7.36.2  # CVE-2026-0994 fixed since 6.x; opentelemetry-proto 1.45.1 allows <8.0
@@ -37,6 +37,6 @@ apscheduler==3.11.3
 
 # Security constraints for transitive dependencies
 filelock==4.2.4  # GHSA ReadWriteLock/SoftFileLock side-file + oplock fixes (3.20.4–4.2.0 affected)
-virtualenv==21.15.9  # Fixes PYSEC-2026-4013 activation-script injection
+virtualenv==21.15.13  # Fixes PYSEC-2026-4013 activation-script injection
 wheel==0.48.0
 werkzeug==3.1.9
