@@ -1,6 +1,6 @@
 # GitHub Actions Workflow Triggers Guide
 
-**Last Updated:** May 28, 2026
+**Last Updated:** November 30, 2026
 
 ---
 
@@ -15,127 +15,44 @@ gh workflow run <workflow-name> --ref main
 ```
 
 ### 3. Scheduled Triggers (Automatic)
-All three new workflows run on schedules. See schedule section below.
+See the schedule section below.
 
 ---
 
-## How to Trigger Each Workflow
+## Repository Housekeeping (the one cleanup workflow)
 
-## NEW WORKFLOWS (With Cleanup & Organization)
+**File:** `.github/workflows/repo-housekeeping.yml` (rules in `scripts/ci/repo_housekeeping.py`)
 
-### 1. Orchestrated Maintenance Workflow
+Since 2026-11-30 it replaces `orchestrated-maintenance.yml` (its cleanup deleted nothing: it
+only ever saw the newest 20 runs), `cleanup-deployments.yml` (staging only) and `stale.yml`.
+`codebase-cleanup.yml`, `docs-organization.yml` and `reset-workflows.yml` were removed with
+them: they only printed reports.
 
-**File:** `.github/workflows/orchestrated-maintenance.yml`
+### What it deletes, daily at 02:00 UTC
 
-#### Option A: Schedule (Automatic - Daily)
-- **Time:** 2 AM UTC every day
-- **What it does:** Cleanup runs, artifacts, stale items, verify security
-- **No action needed** - runs automatically
+- Workflow runs older than 30 days (their logs and artifacts go with them). Always kept: the
+  newest 10 runs of every workflow that still exists, every run of a release tag (`v1.x.x`) or
+  a release event, the runs of an open pull request's head commit, and anything not finished.
+- Artifacts older than 14 days (except those of release-tag runs).
+- Actions caches made for pull requests that are closed.
+- Deployments beyond the newest 3 of each environment.
+- Stale issues and pull requests (`actions/stale`, the same settings as the old `stale.yml`).
 
-#### Option B: Manual Trigger via CLI
+The run's summary page has a table of what was actually deleted, what failed and what is left.
+`GITHUB_TOKEN` allows 1,000 API requests an hour for the whole repository, so one run deletes
+at most 500 items, about a second apart (GitHub's advice for deleting requests), and the next
+run continues. A failed deletion fails the run. A pull request that changes the workflow, its
+script or the script's tests runs those tests and a dry run against the real repository.
+
+### Run it by hand
+
+GitHub → Actions → "Repository Housekeeping" → Run workflow. **`dry_run` is ticked by
+default**: the run only reports what it would delete. Untick it to delete.
+
 ```bash
-# Minimal cleanup
-gh workflow run orchestrated-maintenance.yml --ref main
-
-# With cleanup level input
-gh workflow run orchestrated-maintenance.yml \
-  -f cleanup_level=standard \
-  --ref main
+gh workflow run repo-housekeeping.yml --ref main                     # dry run
+gh workflow run repo-housekeeping.yml --ref main -f dry_run=false    # delete
 ```
-
-#### Option C: Manual Trigger via GitHub UI
-1. Go to: https://github.com/bs1gr/AUT_MIEEK_SMS/actions
-2. Find: "Orchestrated Maintenance & Cleanup"
-3. Click: "Run workflow"
-4. Select cleanup level: `minimal`, `standard`, or `aggressive`
-5. Click: "Run workflow"
-
-#### Option D: PowerShell (From Project)
-```powershell
-cd d:\SMS\student-management-system
-gh workflow run orchestrated-maintenance.yml --ref main
-```
-
-#### What Gets Cleaned Up
-- Workflow runs older than 30 days
-- Artifacts older than 14 days
-- Stale issues/PRs
-- Verifies branch protection
-- Audits dependencies
-- Validates documentation
-
----
-
-### 2. Documentation Organization Workflow
-
-**File:** `.github/workflows/docs-organization.yml`
-
-#### Option A: Schedule (Automatic - Weekly)
-- **Time:** 6 AM UTC every Monday
-- **What it does:** Organize docs, archive old ones, validate links
-- **No action needed** - runs automatically
-
-#### Option B: Manual Trigger via CLI
-```bash
-gh workflow run docs-organization.yml --ref main
-```
-
-#### Option C: Manual Trigger via GitHub UI
-1. Go to: https://github.com/bs1gr/AUT_MIEEK_SMS/actions
-2. Find: "Documentation Organization & Cleanup"
-3. Click: "Run workflow"
-4. Click: "Run workflow"
-
-#### Option D: PowerShell
-```powershell
-cd d:\SMS\student-management-system
-gh workflow run docs-organization.yml --ref main
-```
-
-#### What Gets Organized
-- Generates documentation index
-- Archives docs older than 6 months
-- Creates table of contents
-- Detects orphaned documentation
-- Validates documentation links
-- Checks metadata completeness
-
----
-
-### 3. Codebase Cleanup Workflow
-
-**File:** `.github/workflows/codebase-cleanup.yml`
-
-#### Option A: Schedule (Automatic - Weekly)
-- **Time:** 3 AM UTC every Wednesday
-- **What it does:** Code analysis, detect dead code, check structure
-- **No action needed** - runs automatically
-
-#### Option B: Manual Trigger via CLI
-```bash
-gh workflow run codebase-cleanup.yml --ref main
-```
-
-#### Option C: Manual Trigger via GitHub UI
-1. Go to: https://github.com/bs1gr/AUT_MIEEK_SMS/actions
-2. Find: "Codebase Cleanup & Organization"
-3. Click: "Run workflow"
-4. Click: "Run workflow"
-
-#### Option D: PowerShell
-```powershell
-cd d:\SMS\student-management-system
-gh workflow run codebase-cleanup.yml --ref main
-```
-
-#### What Gets Analyzed
-- Backend code quality (ruff, pylint, mypy)
-- Frontend code quality
-- Dead code detection (vulture)
-- Large files (>10MB)
-- Duplicate files
-- Backend/Frontend structure verification
-- Module imports validation
 
 ---
 
@@ -211,26 +128,6 @@ gh workflow run frontend-deps.yml --ref main
 
 ---
 
-### Cleanup Workflow Runs (Legacy - Now in Orchestrated)
-
-**File:** `.github/workflows/cleanup-workflow-runs.yml`
-
-```bash
-gh workflow run cleanup-workflow-runs.yml --ref main
-```
-
----
-
-### Cleanup Deployments
-
-**File:** `.github/workflows/cleanup-deployments.yml`
-
-```bash
-gh workflow run cleanup-deployments.yml --ref main
-```
-
----
-
 ## Complete Workflow Schedule
 
 ```
@@ -240,24 +137,11 @@ gh workflow run cleanup-deployments.yml --ref main
 
 TIME (UTC)    DAY           WORKFLOW
 ────────────────────────────────────────────────────────────
-2:00 AM       Every Day     Orchestrated Maintenance
-              (Daily)       ├─ Cleanup runs (>30 days)
-                           ├─ Cleanup artifacts (>14 days)
-                           ├─ Stale issues/PRs
-                           ├─ Security audits
-                           └─ Reports generated
-
-6:00 AM       Every Monday  Documentation Organization
-              (Weekly)      ├─ Generate index
-                           ├─ Archive old docs (>6 months)
-                           ├─ Validate links
-                           └─ Reports generated
-
-3:00 AM       Every Wed     Codebase Cleanup
-              (Weekly)      ├─ Code quality analysis
-                           ├─ Dead code detection
-                           ├─ Structure verification
-                           └─ Reports generated
+2:00 AM       Every Day     Repository Housekeeping
+              (Daily)       ├─ Runs (>30 days, newest 10 per workflow kept)
+                           ├─ Artifacts (>14 days)
+                           ├─ Caches of closed PRs, old deployments
+                           └─ Stale issues/PRs
 
 On-Demand     Any Time      Manual Triggers Available:
                            ├─ CI/CD Pipeline
@@ -320,12 +204,8 @@ gh run view <RUN_ID> --json artifacts
 gh run download <RUN_ID> -n <ARTIFACT_NAME>
 ```
 
-### Available Reports (30-day retention)
-- `maintenance-summary` - Cleanup summary
-- `docs-organization-report` - Documentation status
-- `codebase-cleanup-report` - Code quality findings
-- `dead-code-report` - Unused code detected
-- `large-files-report` - Files >10MB
+### Reports
+- Repository Housekeeping: the run's summary page (no artifact)
 
 ---
 
@@ -335,10 +215,8 @@ gh run download <RUN_ID> -n <ARTIFACT_NAME>
 ```powershell
 cd d:\SMS\student-management-system
 
-# Trigger new cleanup workflows
-gh workflow run orchestrated-maintenance.yml --ref main
-gh workflow run docs-organization.yml --ref main
-gh workflow run codebase-cleanup.yml --ref main
+# Housekeeping (dry run by default)
+gh workflow run repo-housekeeping.yml --ref main
 
 # Trigger key existing workflows
 gh workflow run ci-cd-pipeline.yml --ref main
@@ -350,9 +228,6 @@ gh workflow run trivy-scan.yml --ref main
 ```bash
 #!/bin/bash
 WORKFLOWS=(
-  "orchestrated-maintenance.yml"
-  "docs-organization.yml"
-  "codebase-cleanup.yml"
   "ci-cd-pipeline.yml"
   "codeql.yml"
   "trivy-scan.yml"
@@ -411,29 +286,10 @@ CI/CD Pipeline (Main)
    └─ Docker images
       └─ Staging/Production
 
-Orchestrated Maintenance (Daily)
-├─ Cleanup runs
-├─ Cleanup artifacts
-├─ Stale processing
-├─ Branch protection
-├─ Dependencies audit
-├─ Docs validation
-├─ Security audit
-└─ Generate report
-
-Documentation Org (Weekly - Monday)
-├─ Index generation
-├─ Legacy doc archival
-├─ TOC creation
-├─ Link validation
-└─ Generate report
-
-Codebase Cleanup (Weekly - Wednesday)
-├─ Code quality analysis
-├─ Dead code detection
-├─ Large files identification
-├─ Structure verification
-└─ Generate report
+Repository Housekeeping (Daily)
+├─ Runs, artifacts, caches, deployments
+├─ Stale issues/PRs
+└─ Summary table on the run page
 ```
 
 ---
@@ -478,7 +334,6 @@ Re-enable when ready.
 - Modify workflows without testing locally first
 - Trigger all workflows simultaneously (use staggered times)
 - Ignore workflow failures
-- Delete older runs without reviewing artifacts
 - Set cron to `:00` minute mark (causes load spikes)
 
 ---
@@ -527,4 +382,4 @@ gh run list --watch
 ---
 
 **Status:** ✅ All workflows operational and triggerable
-**Last Review:** 2026-05-28
+**Last Review:** 2026-11-30
