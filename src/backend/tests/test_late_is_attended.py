@@ -37,6 +37,13 @@ from backend.tests.test_grade_sheets import (
 STATUSES = ("Present", "Late", "Late", "Excused")
 
 
+def _flat(text: str) -> str:
+    # One space for every run of whitespace. pypdf up to 7.1 puts each table cell (and each line
+    # a cell wraps onto) on a line of its own; 7.2 prints a table row on one line, its cells apart
+    # by spaces. Flattened, both read the same; a word split in a cell still shows ("Αργοπορί ες").
+    return " ".join(text.split())
+
+
 def _setup(client, code: str = "LATE1", rules=None, i: int = 201) -> tuple[dict, dict]:
     course = _create_course(client, code, rules=rules)
     student = _student(client, i, "Λαμπράκη", "Λυδία")
@@ -215,11 +222,11 @@ def test_the_report_files_list_the_lates_and_the_excused_beside_the_rate(client)
             "/api/v1/reports/student-performance/download", json={**request, "format": "pdf", "language": language}
         )
         assert pdf.status_code == 200, pdf.text
-        text = _pdf_text(pdf.content)
+        text = _flat(_pdf_text(pdf.content))
         # The overall table lists both, in its own rows; the course's table names its Lates
         # under its rate.
-        assert f"\n{total}\n4\n{present}\n1\n{late}\n2\n{absent}\n0\n{excused}\n1\n" in text, text
-        assert "Attendance Rate\n75.0%\nLate\n2" in text or "Ποσοστό Παρουσιών\n75.0%\nΑργοπορία\n2" in text, text
+        assert f" {total} 4 {present} 1 {late} 2 {absent} 0 {excused} 1 " in text, text
+        assert "Attendance Rate 75.0% Late 2" in text or "Ποσοστό Παρουσιών 75.0% Αργοπορία 2" in text, text
 
 
 def test_a_course_without_rules_still_counts_the_periods(client):
@@ -241,9 +248,9 @@ def test_the_late_header_prints_whole_in_greek(client):
     _attendance(client, student["id"], course["id"], "Late", "Present")
 
     for kind in ("categories", "matrix"):
-        text = _pdf_text(_export(client, course["id"], "pdf", kind=kind, lang="el"))
-        assert "Αργοπορί\nες" not in text
-        assert "Αργοπορίες\nΤελικός" in text, text
+        text = _flat(_pdf_text(_export(client, course["id"], "pdf", kind=kind, lang="el")))
+        assert "Αργοπορί ες" not in text
+        assert "Αργοπορίες Τελικός" in text, text
 
 
 def test_every_fixed_header_word_fits_its_pdf_column():
@@ -281,10 +288,10 @@ def test_the_late_column_takes_no_room_english_headers_need(client):
         _grade(client, student["id"], course["id"], f"Εργαστηριακή άσκηση {n}", "Lab Work", 80, max_grade=100)
     _attendance(client, student["id"], course["id"], "Late", "Present")
 
-    text = _pdf_text(_export(client, course["id"], "pdf", kind="matrix", lang="en"))
+    text = _flat(_pdf_text(_export(client, course["id"], "pdf", kind="matrix", lang="en")))
 
-    assert "Εργαστηριακ\nή" not in text
-    assert text.count("Εργαστηριακή\nάσκηση") == 8, text
+    assert "Εργαστηριακ ή" not in text
+    assert text.count("Εργαστηριακή άσκηση") == 8, text
 
 
 def test_every_fixed_header_word_fits_its_excel_column(client):

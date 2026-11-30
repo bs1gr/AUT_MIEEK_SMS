@@ -469,6 +469,22 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
+### On `main` since v1.18.83 (unreleased)
+
+**2026-11-30: `pypdf` 7.2 for the tests** (Dependabot #514; no decision needed). 7.2 prints a
+table row of the report PDFs on one line, its cells apart by spaces, where 7.1 put each cell
+(and each line a cell wraps onto) on a line of its own. The three tests held back on
+2026-11-28 now compare the text with every run of whitespace made one space: the six test files
+that read a PDF pass with 7.1.1 and with 7.2.0 (94 each), and a word split in a header cell still
+shows ("Αργοπ ορίες" with the Greek Late column cut to 11 mm: the test fails, as it should).
+Test dependency only, not in the app.
+
+**2026-11-30: `passlib` kept at 1.7.4** (Dependabot's pip group, #513 → #520 without it). The
+PyPI name's first release in six years, 1.9.5 (2026-11-23), comes from another repository
+(`notypecheck/passlib`). The app keeps `passlib` only to check old PBKDF2 password hashes, so a
+week-old change of hands is not taken unasked: `@dependabot ignore passlib` on #513. Undo:
+`@dependabot unignore passlib` (owner's call).
+
 ### In v1.18.83
 
 **2026-11-28: `pypdf` held below 7.2** (found by a commit gate; no decision needed). The gate

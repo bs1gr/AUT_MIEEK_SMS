@@ -15,7 +15,7 @@ httpx>=0.28.1
 python-multipart>=0.0.34
 protobuf>=7.36.2  # CVE-2026-0994 fixed since 6.x
 types-requests>=2.33.0.20261030
-pypdf>=7.1.1,<7.2  # 7.2.0 reads the report PDFs' text differently: 3 tests of test_late_is_attended.py fail
+pypdf>=7.2.0,<7.3  # tests read the report PDFs with whitespace flattened: 7.2 prints a table row on one line
 
 # Security constraints for development transitive dependencies
 filelock>=4.2.4  # 3.20.4–4.2.0 ReadWriteLock/SoftFileLock advisories
