@@ -483,7 +483,16 @@ Test dependency only, not in the app.
 PyPI name's first release in six years, 1.9.5 (2026-11-23), comes from another repository
 (`notypecheck/passlib`). The app keeps `passlib` only to check old PBKDF2 password hashes, so a
 week-old change of hands is not taken unasked: `@dependabot ignore passlib` on #513. Undo:
-`@dependabot unignore passlib` (owner's call).
+`@dependabot unignore passlib` (owner's call). The owner, the same day: "keep passlib at 1.7.4
+and later we decide".
+
+**2026-11-30: seven transitive `@babel/*` packages to 7.29.16** (found by the pre-flight; no
+decision needed). Dependabot's npm run of that morning failed on each of them (`unknown_error`):
+the Babel 7.29 packages require one another at matching versions, so one at a time cannot
+resolve. All seven moved together in `package-lock.json` (`npm update --package-lock-only`),
+three siblings with them. Used only at build time (`workbox-build`, the service worker). A real
+`npm ci` of the old and of the new lockfile build byte-identical `dist` folders (0 of 85 files
+differ).
 
 ### In v1.18.83
 
