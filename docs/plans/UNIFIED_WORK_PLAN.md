@@ -471,8 +471,28 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
-**2026-12-01: Add Course did nothing until the year box was edited** (found by the browser
-check of the v1.18.84 release smoke test; no decision needed). A valid new course, with its code
+**2026-12-01: `tar` 8.0.4 for GHSA-25mm-r35j-6hgm** (Dependabot alert 314; the owner opened the
+security page; no decision needed). Published 19:27 UTC, high: `node-tar` from 7.5.22 up to, not
+including, 8.0.0 never finishes a synchronous stream extraction (`UnpackSync` without the `file`
+option) after one failing entry, so a hostile or damaged archive hangs whoever waits for it.
+Patched only in 8.0.0.
+The path: `@capacitor/cli` (`tar ^7.5.3`; Capacitor 9.0.0 still asks for 7), the Android build
+tooling, not the app that ships. It uses only the asynchronous `extract({ file, cwd })`, for its
+own templates, so the flaw is not reachable there. Dependabot tried twice (20:38 and 20:41 UTC)
+and failed: the advisory lists no patched version it can use, so no pull request would ever
+come. The existing `overrides.tar` floor went from `^7.5.24` to `^8.0.0`. The lockfile moves
+only that package (`tar` 8.0.4, which has no dependencies and wants Node 22 or later; CI uses 22
+and 24) and drops the four it no longer needs (`@isaacs/fs-minipass`, `chownr`, `minizlib`, the
+nested `yallist`); `npm audit` of the new lockfile finds nothing. tar 8.0.4 creates and extracts
+an archive with exactly the calls the CLI makes. Made before the release run on purpose: npm's
+audit lagged GitHub's by about two hours on the earlier advisory, so a red CI in the middle of
+the release was likely. Two `minimatch` bumps (Dependabot #535 and #534, to 11.0.10) merged the
+same evening at 22:38 and 22:41 local, one and four minutes after the release run started: its
+gate then saw "remote branch is ahead or diverged" and sat there until it was stopped by hand
+and restarted. Nothing had been bumped or committed by then.
+
+**2026-12-01: Add Course did nothing until the year box was edited** (#533, `e1e4b0f00`; found
+by the browser check of the v1.18.84 release smoke test; no decision needed). A valid new course, with its code
 and name typed, sent no request and showed no message, in v1.18.83 and the build before it.
 `courseSchema` requires a `year`, which has no field of its own on the form; the form gave it no
 default, so the check failed on a value nobody could see. Only typing in the year box (which sets
