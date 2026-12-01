@@ -34,6 +34,7 @@ from starlette.status import HTTP_403_FORBIDDEN, HTTP_404_NOT_FOUND
 
 import backend.models as models
 from backend.db import SessionLocal
+from backend.errors import ErrorCode, http_error
 from backend.security.current_user import decode_access_token
 
 # No implicit test-mode bypass here. Tests should opt in by setting
@@ -97,19 +98,30 @@ def _get_env_token() -> str | None:
     return t if t else None
 
 
+_ADMIN = "admin"
+# An administrator's token that opens nothing until the password is changed.
+_PASSWORD_CHANGE_PENDING = "password_change_pending"
+
+
 def _admin_from_bearer(request: Request) -> bool:
+    return _admin_bearer_state(request) == _ADMIN
+
+
+def _admin_bearer_state(request: Request) -> str | None:
+    """What the request's access token is: an active administrator's (_ADMIN), one who has to
+    change their password first (_PASSWORD_CHANGE_PENDING), or neither (None)."""
     auth_header = str(request.headers.get("Authorization", "")).strip()
     if not auth_header.startswith("Bearer "):
-        return False
+        return None
     token = auth_header.split(" ", 1)[1].strip()
     if not token:
-        return False
+        return None
     try:
         # An access token only: a refresh token names the same account but must not open the
         # Control API (see decode_access_token).
         payload = decode_access_token(token)
     except Exception:
-        return False
+        return None
 
     # Always check the database: the token's own "role" claim used to be trusted
     # outright, so a deactivated admin kept Control API access until the token
@@ -117,18 +129,37 @@ def _admin_from_bearer(request: Request) -> bool:
     # public one) could restart/exit the app or rewrite auth settings remotely.
     email = str(payload.get("sub", "")).strip().lower()
     if not email:
-        return False
+        return None
 
     try:
         with SessionLocal() as db:
             user = db.query(models.User).filter(models.User.email == email).first()
             if not user or not bool(getattr(user, "is_active", False)):
-                return False
+                return None
+            if str(getattr(user, "role", "")).strip().lower() != "admin":
+                return None
             if bool(getattr(user, "password_change_required", False)):
-                return False
-            return str(getattr(user, "role", "")).strip().lower() == "admin"
+                return _PASSWORD_CHANGE_PENDING
+            return _ADMIN
     except Exception:
-        return False
+        return None
+
+
+def _name_a_pending_password_change(request: Request, state: str | None, client_host: str | None) -> None:
+    """Refuse an administrator who has to change their password with that reason, in the API's own
+    words, instead of the bare refusal (plan todo 88). Nothing opens either way."""
+    if state != _PASSWORD_CHANGE_PENDING:
+        return
+    logger.warning(
+        "Rejected control API call — this administrator has to change their password first",
+        extra={"client": client_host},
+    )
+    raise http_error(
+        HTTP_403_FORBIDDEN,
+        ErrorCode.AUTH_PASSWORD_CHANGE_REQUIRED,
+        "Password change required before using the application",
+        request,
+    )
 
 
 def _raise_if_disabled() -> None:
@@ -170,7 +201,8 @@ async def require_signed_in_control_admin(request: Request) -> None:
     _raise_if_disabled()
 
     client_host = getattr(request.client, "host", None) if request.client else None
-    if _admin_from_bearer(request):
+    state = _admin_bearer_state(request)
+    if state == _ADMIN:
         logger.info("Control API admin-only access granted via admin bearer token", extra={"client": client_host})
         return
 
@@ -179,6 +211,7 @@ async def require_signed_in_control_admin(request: Request) -> None:
         logger.info("Control API admin-only access granted via ADMIN_SHUTDOWN_TOKEN", extra={"client": client_host})
         return
 
+    _name_a_pending_password_change(request, state, client_host)
     logger.warning(
         "Rejected an admin-only Control API call without an administrator's sign-in", extra={"client": client_host}
     )
@@ -209,7 +242,8 @@ async def require_control_admin(request: Request) -> None:
     is_loopback = _is_loopback(client_host)
 
     # Valid admin bearer token is sufficient authorization regardless of remote access settings
-    if _admin_from_bearer(request):
+    state = _admin_bearer_state(request)
+    if state == _ADMIN:
         logger.info(
             "Control API access granted via admin bearer token",
             extra={"client": client_host},
@@ -226,6 +260,7 @@ async def require_control_admin(request: Request) -> None:
     # If a token is configured, require it for all clients.
     if env_token:
         if not _const_time_eq(header_token, env_token):
+            _name_a_pending_password_change(request, state, client_host)
             logger.warning(
                 "Rejected control API call — invalid admin token",
                 extra={"client": getattr(request.client, "host", None)},
@@ -246,13 +281,15 @@ async def require_control_admin(request: Request) -> None:
         )
         return
 
+    _name_a_pending_password_change(request, state, client_host)
+
     # If remote shutdown is explicitly allowed, still require a token (which is absent)
     if _allow_remote():
         logger.warning("Remote shutdown allowed but no ADMIN_SHUTDOWN_TOKEN configured - rejecting")
         raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Forbidden")
 
     logger.warning(
-        "Rejected control API call — non-loopback request without token",
+        "Rejected control API call — non-loopback request without an administrator's token",
         extra={"client": client_host},
     )
     raise HTTPException(status_code=HTTP_403_FORBIDDEN, detail="Forbidden")
