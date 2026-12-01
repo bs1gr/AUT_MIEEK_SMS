@@ -472,9 +472,9 @@ word (moved 2026-11-20, todo 57).
 ### On `main` since v1.18.83 (unreleased)
 
 **2026-12-01: SMS Lite started a second time opens the running one, and stops only a hung SMS
-Lite** (todo 58's last open note, "SMS Lite's last resort was never seen working in a packaged
-build"; no decision needed to look, two to fix). Run with a packaged build of v1.18.83's code
-on a throwaway profile, three things showed:
+Lite** (#532, `eaf81fc02`; todo 58's last open note, "SMS Lite's last resort was never seen
+working in a packaged build"; no decision needed to look, two to fix). Run with a packaged
+build of v1.18.83's code on a throwaway profile, three things showed:
 - *A program that holds port 8000 and never answers* was stopped, and Lite started.
 - *A program that answers with an error* survived and Lite did not start. The search took every
   connection with that local port for a holder. Windows lists a closed connection (TIME_WAIT)
@@ -501,10 +501,11 @@ module, and the entry point's 4 failed) and the three updated last-resort tests 
 `test_psutil_attribute_names.py`. In a packaged build of the branch, each as expected: a
 second start (also right after a Logout), a suspended Lite replaced in 17 s, another program
 named and left running (Retry twice, Cancel), a UDP program with the same number ignored,
-v1.18.82 replaced by the new one in 39 s, and the Control Panel's restart. The guide
-(`LITE_EDITION_GUIDE.md`) says it. Not covered: with two Windows users on one PC, the second
-one's start opens the first one's copy at its sign-in page (before: neither ran). An installed
-PC gets this with the next release.
+a copy that reports v1.18.82 replaced by the new one in 39 s, and the Control Panel's restart.
+The guide (`LITE_EDITION_GUIDE.md`) says it. Local gate: backend 2,580; CI: backend 2,567
+passed / 59 skipped, frontend 184 files / 2,422 tests, E2E 77 passed (started by hand). Not
+covered: with two Windows users on one PC, the second one's start opens the first one's copy at
+its sign-in page (before: neither ran). An installed PC gets this with the next release.
 
 **2026-12-01: the rebuild after an update runs hidden and unattended** (#531, `b238df289`; todo
 88; no decision needed). The update from the page ran `DOCKER.ps1 -Update` in a console window
