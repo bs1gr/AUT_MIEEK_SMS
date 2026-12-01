@@ -30,7 +30,7 @@ them: they only printed reports.
 
 ### What it deletes, daily at 02:00 UTC
 
-- Workflow runs older than 30 days (their logs and artifacts go with them). Always kept: the
+- Workflow runs older than 7 days (their logs and artifacts go with them). Always kept: the
   newest 10 runs of every workflow that still exists, every run of a release tag (`v1.x.x`) or
   a release event, the runs of an open pull request's head commit, and anything not finished.
 - Artifacts older than 14 days (except those of release-tag runs).
@@ -141,7 +141,7 @@ gh workflow run frontend-deps.yml --ref main
 TIME (UTC)    DAY           WORKFLOW
 ────────────────────────────────────────────────────────────
 2:00 AM       Every Day     Repository Housekeeping
-              (Daily)       ├─ Runs (>30 days, newest 10 per workflow kept)
+              (Daily)       ├─ Runs (>7 days, newest 10 per workflow kept)
                            ├─ Artifacts (>14 days)
                            ├─ Caches of closed PRs, old deployments
                            └─ Stale issues/PRs

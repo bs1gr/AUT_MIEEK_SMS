@@ -471,6 +471,18 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: workflow runs kept 7 days instead of 30** (PR 527; the owner's choice). After
+the purge the owner still saw "2500+ workflow runs": GitHub had 4,383, all but 89 (the newest
+10 of each workflow) inside the 30-day window, after a busy November: 1,900 runs in the week of
+16 November, eight helper workflows that run once per pull request event (about 209 runs each),
+and the 591 "Release Asset Sanitizer" runs that #523 stopped. Dry runs with other windows: 14
+days would delete 1,651 runs and leave about 2,730; 7 days deletes 3,454 and leaves about 930.
+The owner chose "7 days" and "Purge now from this PC". `--run-days` now defaults to 7 (the
+workflow passes none); artifacts keep their 14-day rule, but deleting a run deletes its
+artifacts, so in practice they go after 7 days too, except those of the runs that are kept. A
+test pins the defaults (40 tests). The purge from this PC, the merged script with
+`--run-days 7`, started at 08:45 local.
+
 **2026-12-01: `cross-spawn` 7.1.2 for GHSA-ghv9-86vm-4v8m** (Dependabot #526, `0d56bcf88`; no
 decision needed). A critical advisory (command injection on Windows when `cross-spawn` before
 7.1.0 runs a batch file through `cmd.exe`), published at 02:58 UTC, reached `npm audit` about
@@ -3587,8 +3599,10 @@ evening (the owner: "update the VM to v1.18.83").
 
 **GitHub housekeeping: done (2026-12-01), under "On `main` since v1.18.83".** #523 merged on
 the owner's go; the backlog purge from this PC deleted 3,532 runs, 1,535 artifacts, 42 caches
-and 26 deployments; #524 (retries) and #525 (the `glob` advisory) followed. The workflow keeps
-it tidy every night at 02:00 UTC. Nothing is left for the owner.
+and 26 deployments; #524 (retries) and #525 (the `glob` advisory) followed. Since PR 527 runs
+are kept 7 days instead of 30 (the owner's choice); a second purge from this PC removes the
+3,454 runs that fall outside. The workflow keeps it tidy every night at 02:00 UTC. Nothing is
+left for the owner.
 
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;

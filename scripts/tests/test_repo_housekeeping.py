@@ -551,3 +551,25 @@ def test_run_reports_what_is_left_when_the_connection_stays_down(monkeypatch, ca
         in report
     )
     assert "The run stopped there; the next run picks up what is left." in report
+
+
+def test_the_defaults_keep_runs_seven_days(monkeypatch):
+    """The owner's choice on 2026-12-01: with 30 days, 4,383 runs stayed on record."""
+    seen = {}
+
+    def fake_run(args):
+        seen["args"] = args
+        return 0
+
+    monkeypatch.setattr(hk, "run", fake_run)
+    monkeypatch.setenv("GH_TOKEN", "t")
+    assert hk.main(["--repo", "o/r"]) == 0
+    args = seen["args"]
+    assert args.run_days == 7
+    assert (
+        args.keep_per_workflow,
+        args.artifact_days,
+        args.keep_deployments,
+        args.max_deletes,
+        args.dry_run,
+    ) == (10, 14, 3, 500, False)

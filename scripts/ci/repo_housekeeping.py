@@ -490,7 +490,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--api-url", default=os.environ.get("GITHUB_API_URL", "https://api.github.com")
     )
-    p.add_argument("--run-days", type=int, default=30)
+    # 7 days: the owner's choice on 2026-12-01 (30 days kept 4,383 runs on record).
+    p.add_argument("--run-days", type=int, default=7)
     p.add_argument("--keep-per-workflow", type=int, default=10)
     p.add_argument("--artifact-days", type=int, default=14)
     p.add_argument("--keep-deployments", type=int, default=3)
