@@ -484,8 +484,10 @@ the mark. 2 tests write the file exactly as the host task did (the mark, CRLF, i
 the old code they failed with "not found" and with "queued" at 0 %, what the page showed. The
 heartbeat file has the same mark, but only its age is read. Local gate (stacked on #528):
 backend 2,544; CI: backend 2,533 passed / 57 skipped, frontend 183 files / 2,418 tests, E2E 77
-passed (started by hand). Proven only by the next update from the page to a release that
-carries it.
+passed (started by hand). Proven only by updates from the page: the server that answers during
+an update is the version being updated from, so the first update to a release that carries this
+shows only its end ("Updated to …"); the timeline follows the host task from the update after
+that one.
 
 **2026-12-01: a silent update installs without asking first** (#528, `cd6a8661e`; found by
 todo 40's last step; no decision needed). The Docker test install's update from the page, v1.18.80 to v1.18.83,
@@ -494,8 +496,10 @@ v1.18.83 or NO to cancel" and waited there until the owner clicked Yes. The host
 installer with `/VERYSILENT /SUPPRESSMSGBOXES`, and so does SMS Lite's Update, but
 `/SUPPRESSMSGBOXES` silences only Inno Setup's own boxes and `SuppressibleMsgBox`, never a
 `MsgBox` of the script's `[Code]`. `InitializeSetup` has asked with a plain `MsgBox` since
-February (`a46e7c46d`), so every silent upgrade so far stopped there for a click (the earlier
-updates from the page had someone at the PC). Now a silent run answers Yes itself and logs it;
+February (`a46e7c46d`), so every silent upgrade so far stopped there for a click: the setup
+logs of the host task's three updates on the test install (2026-11-21, 2026-11-22, 2026-12-01)
+each show the question and then "User chose Yes", 52, 5 and 59 seconds later. Now a silent run
+answers Yes itself and logs it;
 an installer started by hand still asks, and No still cancels. 4 tests in
 `test_installer_silent_upgrade.py`, two failing on the old script first; the script compiles
 with ISCC (`/O-`, the Docker and the Lite variant). Local gate: backend 2,542; CI: backend 2,531
@@ -3618,9 +3622,10 @@ migrated the shared database to `e5c1a7d9b3f2`). The owner's Docker test install
 PC runs v1.18.83, updated from the page on 2026-12-01. Still open: todo 40's last step, an
 update from the page that finishes by itself. Run on 2026-12-01, it finished after one click
 on the installer's question, and the page then reported a failure; #528 and #529 fix both,
-proven only at the next release's update from the page (its Lite half was done on 2026-11-21
-and found that the Update of an installed SMS Lite could never save its download, fixed in
-v1.18.79). Todos 65 and 68, found by that test (65, the uninstall entry in Settings → Apps;
+proven only at updates from the page: the next release's update shows no click and a correct
+ending, the one after it the timeline (its Lite half was done on 2026-11-21 and found that the
+Update of an installed SMS Lite could never save its download, fixed in v1.18.79). Todos 65
+and 68, found by that test (65, the uninstall entry in Settings → Apps;
 68, SMS Lite running elevated after its own Update), fixed in v1.18.79 and proven only at a
 real update from the page; todo 58's PostgreSQL 14 on the NAS (the owner stays on 14.18 for
 now) and its smaller items, each the owner's call or deferred by the owner. Todo 88 (two
@@ -4031,17 +4036,18 @@ and 44 and 48 in its part 5):
       owner's choice), and the owner set a new one at sign-in.
       - *It finished, after one click.* The host task took the request at 11:52:23, downloaded
         the release and checked its SHA-256 and signature. The installer then waited at its
-        upgrade question until the owner clicked Yes (about 11:53:40; #528 above). After
-        that, by itself: the install (`install_metadata.txt` v1.18.83 from v1.18.80 at
+        upgrade question from 11:52:31 until the owner clicked Yes at 11:53:31 (#528 above).
+        After that, by itself: the install (`install_metadata.txt` v1.18.83 from v1.18.80 at
         11:53:42), a backup before the update, the rebuild and the start; job `completed` at
         11:55:24. `/health` v1.18.83, migrations at `e5c1a7d9b3f2`, the same data (1 student,
         26 courses, 2 enrolments); the watcher started again by itself (11:55:26).
       - *The page got it wrong:* "5 %, handed to the host task" all the way through, then
         "Automatic update failed. Please run the installer manually" although the update had
         succeeded (#529 above).
-      - **Left:** an update from the page with #528 and #529, from v1.18.83 to the release
-        that carries them: no click, the timeline following the host task, and "Updated to …"
-        at the end. Found on the way: todo 88.
+      - **Left:** two updates from the page. First, v1.18.83 to the release that carries #528
+        and #529: no click, and "Updated to …" at the end (the timeline still stays at 5 %
+        until the app restarts, because v1.18.83's server answers it). Second, from that
+        release to a later one: the timeline follows the host task. Found on the way: todo 88.
 
 <!-- -->
 
