@@ -41,8 +41,11 @@ them: they only printed reports.
 The run's summary page has a table of what was actually deleted, what failed and what is left.
 `GITHUB_TOKEN` allows 1,000 API requests an hour for the whole repository, so one run deletes
 at most 500 items, about a second apart (GitHub's advice for deleting requests), and the next
-run continues. A failed deletion fails the run. A pull request that changes the workflow, its
-script or the script's tests runs those tests and a dry run against the real repository.
+run continues. A failed deletion fails the run. A request that gets no answer (a dropped
+connection, a timeout) or a 502/503/504 is tried again up to three times, 10, 30 and 90 seconds
+later; when GitHub stays out of reach the run stops and fails, and the table still counts what
+is left. A pull request that changes the workflow, its script or the script's tests runs those
+tests and a dry run against the real repository.
 
 ### Run it by hand
 
