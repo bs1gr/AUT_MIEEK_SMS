@@ -471,6 +471,16 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: `cross-spawn` 7.1.2 for GHSA-ghv9-86vm-4v8m** (Dependabot #526, `0d56bcf88`; no
+decision needed). A critical advisory (command injection on Windows when `cross-spawn` before
+7.1.0 runs a batch file through `cmd.exe`), published at 02:58 UTC, reached `npm audit` about
+05:10 UTC and failed the production audit of `main`'s CI on `52c589af4`. Production path:
+`@ionic/utils-subprocess` (Capacitor's tooling) → `cross-spawn ^7.0.3`; it is also a direct
+dev dependency (`^7.0.6`, a floor from an older advisory). Dependabot's security update moved
+both to 7.1.2. The published 7.1.2 code equals the maintainer's `v7.1.2` tag file for file (no
+provenance on npm); 7.1.1 and 7.1.2 harden the 7.1.0 fix. Its `frontend-dist` equals `main`'s
+(85 of 85 files); 42 checks passed, none failed.
+
 **2026-12-01: `glob` 14.0.7 for GHSA-qxr8-q827-836c** (#525, `3b3f7a434`; no decision
 needed). An advisory published at 01:39 UTC that night (`glob` 13.0.5 to 14.0.5 does not apply
 its `braceExpandMax` limit to `ignore` patterns; patched in 14.0.6) failed the production
