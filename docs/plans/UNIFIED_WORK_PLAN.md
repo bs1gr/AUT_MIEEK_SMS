@@ -471,8 +471,8 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
-**2026-12-01: the page follows an update from the page to its end** (PR 529; found by todo
-40's last step; no decision needed). During the Docker test install's update from v1.18.80 to
+**2026-12-01: the page follows an update from the page to its end** (#529, `261c11c0f`; found
+by todo 40's last step; no decision needed). During the Docker test install's update from v1.18.80 to
 v1.18.83 the page said "5 %, handed to the host task" while the host task downloaded, installed
 and rebuilt. Once the app was back it said "Automatic update failed. Please run the installer
 manually", although the update had worked. The host task runs under Windows PowerShell 5.1,
@@ -482,11 +482,13 @@ the job held in memory never took the file's phase, and after the restart, with 
 left, the job was "not found". The server now reads the file as `utf-8-sig`, with or without
 the mark. 2 tests write the file exactly as the host task did (the mark, CRLF, its spacing); on
 the old code they failed with "not found" and with "queued" at 0 %, what the page showed. The
-heartbeat file has the same mark, but only its age is read. Proven only by the next update from
-the page to a release that carries it.
+heartbeat file has the same mark, but only its age is read. Local gate (stacked on #528):
+backend 2,544; CI: backend 2,533 passed / 57 skipped, frontend 183 files / 2,418 tests, E2E 77
+passed (started by hand). Proven only by the next update from the page to a release that
+carries it.
 
-**2026-12-01: a silent update installs without asking first** (PR 528; found by todo 40's last
-step; no decision needed). The Docker test install's update from the page, v1.18.80 to v1.18.83,
+**2026-12-01: a silent update installs without asking first** (#528, `cd6a8661e`; found by
+todo 40's last step; no decision needed). The Docker test install's update from the page, v1.18.80 to v1.18.83,
 stopped in the installer at "Version v1.18.80 is already installed … press YES to update to
 v1.18.83 or NO to cancel" and waited there until the owner clicked Yes. The host task starts the
 installer with `/VERYSILENT /SUPPRESSMSGBOXES`, and so does SMS Lite's Update, but
@@ -496,8 +498,9 @@ February (`a46e7c46d`), so every silent upgrade so far stopped there for a click
 updates from the page had someone at the PC). Now a silent run answers Yes itself and logs it;
 an installer started by hand still asks, and No still cancels. 4 tests in
 `test_installer_silent_upgrade.py`, two failing on the old script first; the script compiles
-with ISCC (`/O-`, the Docker and the Lite variant). Proven only by the next update from the page
-to a release that carries it.
+with ISCC (`/O-`, the Docker and the Lite variant). Local gate: backend 2,542; CI: backend 2,531
+passed / 57 skipped, frontend 183 files / 2,418 tests. Proven only by the next update from the
+page to a release that carries it.
 
 **2026-12-01: workflow runs kept 7 days instead of 30** (#527, `580666484`; the owner's
 choice). After the purge the owner still saw "2500+ workflow runs": GitHub had 4,383, all but
@@ -3614,7 +3617,7 @@ the cloud VM runs it (the same day, the owner: "update the VM to v1.18.82"; its 
 migrated the shared database to `e5c1a7d9b3f2`). The owner's Docker test install on the dev
 PC runs v1.18.83, updated from the page on 2026-12-01. Still open: todo 40's last step, an
 update from the page that finishes by itself. Run on 2026-12-01, it finished after one click
-on the installer's question, and the page then reported a failure; PRs 528 and 529 fix both,
+on the installer's question, and the page then reported a failure; #528 and #529 fix both,
 proven only at the next release's update from the page (its Lite half was done on 2026-11-21
 and found that the Update of an installed SMS Lite could never save its download, fixed in
 v1.18.79). Todos 65 and 68, found by that test (65, the uninstall entry in Settings → Apps;
@@ -4028,15 +4031,15 @@ and 44 and 48 in its part 5):
       owner's choice), and the owner set a new one at sign-in.
       - *It finished, after one click.* The host task took the request at 11:52:23, downloaded
         the release and checked its SHA-256 and signature. The installer then waited at its
-        upgrade question until the owner clicked Yes (about 11:53:40; PR 528 above). After
+        upgrade question until the owner clicked Yes (about 11:53:40; #528 above). After
         that, by itself: the install (`install_metadata.txt` v1.18.83 from v1.18.80 at
         11:53:42), a backup before the update, the rebuild and the start; job `completed` at
         11:55:24. `/health` v1.18.83, migrations at `e5c1a7d9b3f2`, the same data (1 student,
         26 courses, 2 enrolments); the watcher started again by itself (11:55:26).
       - *The page got it wrong:* "5 %, handed to the host task" all the way through, then
         "Automatic update failed. Please run the installer manually" although the update had
-        succeeded (PR 529 above).
-      - **Left:** an update from the page with PRs 528 and 529, from v1.18.83 to the release
+        succeeded (#529 above).
+      - **Left:** an update from the page with #528 and #529, from v1.18.83 to the release
         that carries them: no click, the timeline following the host task, and "Updated to …"
         at the end. Found on the way: todo 88.
 
