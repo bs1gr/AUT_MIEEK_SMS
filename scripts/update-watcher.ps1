@@ -152,10 +152,12 @@ function Install-LatestRelease {
     if ($setup.ExitCode -ne 0) { throw "The installer exited with code $($setup.ExitCode); see $setupLog." }
 
     Write-StatusFile -JobId $JobId -Status "running" -Phase "rebuilding" -Progress 75 -Message "Rebuilding and starting the container." -TargetVersion $target
-    $docker = Start-Process -FilePath (Get-PowerShellForDocker) -Wait -PassThru -WorkingDirectory $PROJECT_ROOT -ArgumentList @(
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-QuotedArgument (Join-Path $PROJECT_ROOT 'DOCKER.ps1')), '-Update'
+    # Hidden and unattended: nobody has to watch, and -Silent means no question waits for an answer
+    # in a window that cannot be seen. DOCKER.ps1 then logs to DOCKER_INSTALL.log.
+    $docker = Start-Process -FilePath (Get-PowerShellForDocker) -Wait -PassThru -WorkingDirectory $PROJECT_ROOT -WindowStyle Hidden -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (ConvertTo-QuotedArgument (Join-Path $PROJECT_ROOT 'DOCKER.ps1')), '-Update', '-Silent'
     )
-    if ($docker.ExitCode -ne 0) { throw "DOCKER.ps1 -Update exited with code $($docker.ExitCode)." }
+    if ($docker.ExitCode -ne 0) { throw "DOCKER.ps1 -Update exited with code $($docker.ExitCode); see DOCKER_INSTALL.log in the installation folder." }
 
     Write-StatusFile -JobId $JobId -Status "completed" -Phase "bridge_completed" -Progress 100 -Message "Updated to $target." -TargetVersion $target
     Write-Log "Updated to $target (job $JobId)"

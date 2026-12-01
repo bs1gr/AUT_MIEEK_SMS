@@ -49,6 +49,7 @@ $SIGNER_PATTERN = 'CN=AUT MIEEK\b'
 $JOB_ID_PATTERN = '^[0-9a-f]{32}$'
 $cfg = Get-Content (Join-Path $Root 'scenario.json') -Raw | ConvertFrom-Json
 $script:started = @()
+$script:windows = @()
 $script:downloads = 0
 
 function Invoke-RestMethod { param($Uri, $Headers)
@@ -59,6 +60,7 @@ function Get-AuthenticodeSignature { param($FilePath)
     [pscustomobject]@{ Status = $cfg.sigStatus; SignerCertificate = [pscustomobject]@{ Subject = $cfg.signer } } }
 function Start-Process { param($FilePath, [switch]$Wait, [switch]$PassThru, $ArgumentList, $WorkingDirectory, $WindowStyle)
     $script:started += , (@([string]$FilePath) + @($ArgumentList | ForEach-Object { [string]$_ }))
+    $script:windows += [string]$WindowStyle
     # realRebuild: the rebuild really starts (a stand-in DOCKER.ps1), with the arguments as given
     if ($cfg.realRebuild -and ([string]$FilePath) -notlike '*SMS_Installer*') {
         return Microsoft.PowerShell.Management\Start-Process -FilePath $FilePath -Wait -PassThru -WindowStyle Hidden `
@@ -74,6 +76,7 @@ if (Test-Path $statusFile) { $status = Get-Content $statusFile -Raw | ConvertFro
 [pscustomobject]@{
     updated = [bool]$updated
     started = @($script:started | ForEach-Object { $_ -join ' ' })
+    windows = @($script:windows)
     downloads = $script:downloads
     status = $status
     requests_left = @(Get-ChildItem $TRIGGER_DIR -Filter 'update_request_*.json').Count
@@ -84,7 +87,7 @@ if (Test-Path $statusFile) { $status = Get-Content $statusFile -Raw | ConvertFro
 
 def _run(tmp_path, *, job=JOB, tag="v9.9.9", digest=f"sha256:{GOOD_DIGEST}", payload=INSTALLER_BYTES,
          sig_status="Valid", signer="CN=AUT MIEEK, O=AUT MIEEK, C=CY", installed="v1.18.56",
-         root_name="app", real_rebuild=False):
+         root_name="app", real_rebuild=False, rebuild_exit=0):
     import base64
 
     root = tmp_path / root_name
@@ -96,9 +99,10 @@ def _run(tmp_path, *, job=JOB, tag="v9.9.9", digest=f"sha256:{GOOD_DIGEST}", pay
     )
     if real_rebuild:
         (root / "DOCKER.ps1").write_text(
-            "param([switch]$Update)\n"
-            "if ($Update) { Set-Content -Path (Join-Path $PSScriptRoot 'rebuilt.txt') -Value 'ok' }\n"
-            "exit 0\n",
+            "param([switch]$Update, [switch]$Silent)\n"
+            "if ($Update) { Set-Content -Path (Join-Path $PSScriptRoot 'rebuilt.txt')"
+            " -Value \"silent=$Silent\" }\n"
+            f"exit {rebuild_exit}\n",
             encoding="utf-8",
         )
     (root / "scenario.json").write_text(json.dumps({
@@ -124,7 +128,7 @@ def test_verified_release_is_installed_as_docker_edition_then_rebuilt(tmp_path):
     assert installer.split()[0].endswith("SMS_Installer_9.9.9.exe")
     for switch in ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/EDITION=docker"):
         assert switch in installer
-    assert rebuild.endswith('DOCKER.ps1" -Update')  # the path quoted (see the test below)
+    assert rebuild.endswith('DOCKER.ps1" -Update -Silent')  # the path quoted (see the test below)
     assert (out["status"]["status"], out["status"]["target_version"]) == ("completed", "9.9.9")
     assert out["requests_left"] == 0
     assert "Remove-Item" not in " ".join(out["started"])  # nothing from the request is run
@@ -137,6 +141,21 @@ def test_rebuild_runs_from_a_folder_with_a_space_in_its_name(tmp_path):
     out = _run(tmp_path, root_name="Program Files\\SMS", real_rebuild=True)
     assert out["status"]["status"] == "completed", out["status"]
     assert (tmp_path / "Program Files" / "SMS" / "rebuilt.txt").is_file()
+
+
+def test_the_rebuild_runs_hidden_and_unattended(tmp_path):
+    # Plan todo 88: the rebuild opened a console window on the desktop. Hidden, nobody can answer a
+    # question there, so it runs with -Silent (DOCKER.ps1 then asks nothing).
+    out = _run(tmp_path, real_rebuild=True)
+    assert out["windows"][-1] == "Hidden"
+    assert (tmp_path / "app" / "rebuilt.txt").read_text(encoding="utf-8-sig").strip() == "silent=True"
+
+
+def test_a_failed_rebuild_says_where_to_look(tmp_path):
+    out = _run(tmp_path, real_rebuild=True, rebuild_exit=3)
+    assert out["status"]["status"] == "failed"
+    assert "exited with code 3" in out["status"]["message"]
+    assert "DOCKER_INSTALL.log" in out["status"]["message"]
 
 
 def test_every_script_path_handed_to_start_process_is_quoted():

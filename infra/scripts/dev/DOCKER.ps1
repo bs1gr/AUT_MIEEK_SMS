@@ -2245,7 +2245,11 @@ DATABASE_URL=sqlite:////data/student_management.db
         $hasPlaceholderPgPassword = if ($pgPassword) { $pgPassword.Trim().ToUpper().Contains("CHANGE_ME") } else { $true }
         $looksLocalPostgresBootstrap = ($safeLocalHosts -contains $normalizedPgHostForInference) -or $hasPlaceholderPgPassword
 
-        if ($existingLooksPostgres -and -not ($Silent -and $looksLocalPostgresBootstrap)) {
+        # An update never changes the database: only a first, unattended installation falls back to
+        # local SQLite from placeholder-looking PostgreSQL settings. The update from the page runs
+        # -Update -Silent (plan todo 88).
+        $unattendedInstall = $Silent -and -not ($Update -or $UpdateClean)
+        if ($existingLooksPostgres -and -not ($unattendedInstall -and $looksLocalPostgresBootstrap)) {
             $dbProfile = "remote"
             Set-RootEnvVarValue -Name "SMS_DATABASE_PROFILE" -Value $dbProfile
             Write-Info "SMS_DATABASE_PROFILE inferred as remote from existing PostgreSQL configuration."
@@ -3638,6 +3642,8 @@ function Update-Application {
         if ($LASTEXITCODE -ne 0) {
             Write-Error-Message "Build failed"
             $buildOutput | ForEach-Object { Write-Host $_ }
+            # Unattended (the update from the page), nobody sees the console: keep it in the log.
+            if ($Silent) { $buildOutput | ForEach-Object { Write-InstallerLog "$_" } }
             return 1
         }
 
@@ -3687,12 +3693,15 @@ function Show-AccessInfo {
     Write-Host "    .\DOCKER.ps1 -Status  -> Check status" -ForegroundColor White
     Write-Host ""
 
-    # Auto-open web interface in browser
-    try {
-        Write-Info "Opening web interface in browser..."
-        Start-Process "http://localhost:$PORT"
-    } catch {
-        Write-Warning "Could not open browser automatically. Please visit: http://localhost:$PORT"
+    # Auto-open web interface in browser; not in an unattended run (the update from the page keeps
+    # the page open, and nobody may be at the desktop).
+    if (-not $Silent) {
+        try {
+            Write-Info "Opening web interface in browser..."
+            Start-Process "http://localhost:$PORT"
+        } catch {
+            Write-Warning "Could not open browser automatically. Please visit: http://localhost:$PORT"
+        }
     }
 }
 
@@ -3767,12 +3776,20 @@ if ($Prune -or $PruneAll -or $DeepClean) {
 }
 
 if ($Update) {
-    $code = Update-Application
+    try { $code = Update-Application }
+    catch {
+        Write-InstallerLog "Update failed: $($_.Exception.Message)" -IsError
+        throw
+    }
     exit $code
 }
 
 if ($UpdateClean) {
-    $code = Update-Application -Clean
+    try { $code = Update-Application -Clean }
+    catch {
+        Write-InstallerLog "Update failed: $($_.Exception.Message)" -IsError
+        throw
+    }
     exit $code
 }
 
