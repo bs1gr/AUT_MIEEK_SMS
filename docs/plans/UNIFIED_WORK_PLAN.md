@@ -471,10 +471,10 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
-**2026-12-01: the rebuild after an update runs hidden and unattended** (PR 531; todo 88; no
-decision needed). The update from the page ran `DOCKER.ps1 -Update` in a console window on the
-desktop of whoever was signed in, where it could also still ask a question. The update task now
-starts it hidden with `-Silent`. For that, `DOCKER.ps1` keeps an existing PostgreSQL
+**2026-12-01: the rebuild after an update runs hidden and unattended** (#531, `b238df289`; todo
+88; no decision needed). The update from the page ran `DOCKER.ps1 -Update` in a console window
+on the desktop of whoever was signed in, where it could also still ask a question. The update
+task now starts it hidden with `-Silent`. For that, `DOCKER.ps1` keeps an existing PostgreSQL
 configuration during an update (the unattended default, local SQLite for placeholder-looking
 PostgreSQL settings with no profile line, is now a first installation's only: run with
 `-Silent`, the old script would have switched such an install), opens no browser tab when
@@ -482,12 +482,13 @@ PostgreSQL settings with no profile line, is now a first installation's only: ru
 `DOCKER_INSTALL.log`, which the task's failure message names. Tests:
 `test_docker_ps1_unattended_update.py` (7, 4 failing on the old script) and
 `test_update_watcher_ps1.py` (3 failing on the old task); the rebuild tests also run under
-Windows PowerShell 5.1, which the task uses. The update that installs this still runs the old
-task; the one after it runs hidden.
+Windows PowerShell 5.1, which the task uses. Local gate (stacked on #530): backend 2,561; CI:
+backend 2,548 passed / 59 skipped, frontend 184 files / 2,422 tests. The update that installs
+this still runs the old task; the one after it runs hidden.
 
-**2026-12-01: the Control Panel says that the password has to be changed first** (PR 530; todo
-88; no decision needed). While an administrator's password change was pending, the Control
-Panel showed only "Request failed with status code 403", and the server logged a "non-loopback
+**2026-12-01: the Control Panel says that the password has to be changed first** (#530,
+`72006cc93`; todo 88; no decision needed). While an administrator's password change was
+pending, the Control Panel showed only "Request failed with status code 403", and the server logged a "non-loopback
 request without token" although the page had sent one. Access is unchanged. The Control API now
 refuses such an administrator with the app's own `AUTH_PASSWORD_CHANGE_REQUIRED` and logs that
 reason (its other refusal now logs "without an administrator's token"); anyone else gets the
@@ -495,7 +496,9 @@ same plain refusal as before. The panel shows a notice with a "Change password" 
 opens the form in Maintenance → User Accounts, and Updates says the same instead of the bare
 error (EN and EL). Tests: `test_control_password_change_message.py` (8, the 4 about a pending
 change failing on the old code), `ControlPanel.passwordChange.test.tsx` (3, two failing on the
-old panel) and one more in `UpdatesPanel.auth.test.tsx` (failing on the old panel).
+old panel) and one more in `UpdatesPanel.auth.test.tsx` (failing on the old panel). Local
+gate: backend 2,552; CI: backend 2,541 passed / 57 skipped, frontend 184 files / 2,422 tests,
+E2E 77 passed (started by hand).
 
 **2026-12-01: the page follows an update from the page to its end** (#529, `261c11c0f`; found
 by todo 40's last step; no decision needed). During the Docker test install's update from v1.18.80 to
@@ -3656,7 +3659,7 @@ and 68, found by that test (65, the uninstall entry in Settings → Apps;
 real update from the page; todo 58's PostgreSQL 14 on the NAS (the owner stays on 14.18 for
 now) and its smaller items, each the owner's call or deferred by the owner. Nothing in this
 list waits for work that needs no decision: todo 88 (two smaller things seen on 2026-12-01) was
-fixed the same day (PR 530 and PR 531). Closed
+fixed the same day (#530 and #531). Closed
 on 2026-11-25: todos 75 to 78, 80 to 85 and 87,
 every point done and released in v1.18.81 or v1.18.82, all moved to part 5 of the archive
 (the earlier moves are listed at the end of this list). Moot: `viewer` and `guest` getting
@@ -4075,7 +4078,7 @@ and 44 and 48 in its part 5):
         and #529: no click, and "Updated to …" at the end (the timeline still stays at 5 %
         until the app restarts, because v1.18.83's server answers it). Second, from that
         release to a later one: the timeline follows the host task, and the rebuild runs without
-        a window (PR 531). Found on the way: todo 88.
+        a window (#531). Found on the way: todo 88.
 
 <!-- -->
 
@@ -4143,11 +4146,11 @@ and 44 and 48 in its part 5):
       password must be changed first. The server refuses that administrator's token on
       purpose (`_admin_from_bearer` in `control_auth.py`), but its log then says "non-loopback
       request without token", although the page sent one: it misled the diagnosis.~~ **Fixed
-      2026-12-01** (PR 530, under "On `main` since v1.18.83").
+      2026-12-01** (#530, under "On `main` since v1.18.83").
     - ~~*The rebuild opens a console window* on the desktop of whoever is signed in
       ("Updating SMS Application", PowerShell 7 as administrator), and its status symbols show
       as `?` there. Harmless, but an update from the page should not need anyone to look at
-      it.~~ **Fixed 2026-12-01** (PR 531; hidden, so the symbols show nowhere). Proven only by
+      it.~~ **Fixed 2026-12-01** (#531; hidden, so the symbols show nowhere). Proven only by
       the second update from the page that carries it (todo 40).
 
 **Open design calls from the dark-theme work of 2026-10-07** (the owner's decision; the rest of
