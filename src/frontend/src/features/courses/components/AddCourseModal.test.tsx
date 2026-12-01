@@ -249,6 +249,58 @@ describe('AddCourseModal', () => {
     });
   });
 
+  // courseSchema requires a year that has no visible field of its own. The form gave it no default,
+  // so a valid course did nothing at all (no message, no request) until someone edited the year
+  // box: found on 2026-12-01 in a browser check of v1.18.83. The edit form had the same fault and
+  // was fixed in September.
+  describe('Saving', () => {
+    it('saves a valid course without the year box being touched', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <AddCourseModal onClose={mockOnClose} onAdd={mockOnAdd} />
+      );
+
+      await user.type(screen.getByPlaceholderText(/course code/i), 'CS101');
+      await user.type(screen.getByPlaceholderText(/course name/i), 'Introduction to Computer Science');
+      await user.click(screen.getByRole('button', { name: /add course/i }));
+
+      await waitFor(() => {
+        expect(mockOnAdd).toHaveBeenCalledTimes(1);
+      });
+      expect(mockOnAdd).toHaveBeenCalledWith({
+        course_code: 'CS101',
+        course_name: 'Introduction to Computer Science',
+        semester: `Spring Semester ${new Date().getFullYear()}`,
+        credits: 3,
+      });
+      expect(mockOnClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('saves a course with a custom semester, where there is no year box at all', async () => {
+      const user = userEvent.setup();
+      const { container } = renderWithProviders(
+        <AddCourseModal onClose={mockOnClose} onAdd={mockOnAdd} />
+      );
+
+      await user.selectOptions(screen.getByRole('combobox'), 'custom');
+      expect(container.querySelector('[data-testid="semester-year-input"]')).toBeNull();
+      await user.type(container.querySelector('[data-testid="custom-semester-input"]') as HTMLElement, 'Summer 2026');
+      await user.type(screen.getByPlaceholderText(/course code/i), 'EL201');
+      await user.type(screen.getByPlaceholderText(/course name/i), 'Electronics');
+      await user.click(screen.getByRole('button', { name: /add course/i }));
+
+      await waitFor(() => {
+        expect(mockOnAdd).toHaveBeenCalledTimes(1);
+      });
+      expect(mockOnAdd).toHaveBeenCalledWith({
+        course_code: 'EL201',
+        course_name: 'Electronics',
+        semester: 'Summer 2026',
+        credits: 3,
+      });
+    });
+  });
+
   describe('Semester Generation', () => {
     it('generates spring semester with year', async () => {
       renderWithProviders(
