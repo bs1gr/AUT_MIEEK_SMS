@@ -471,6 +471,19 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: Add Course did nothing until the year box was edited** (found by the browser
+check of the v1.18.84 release smoke test; no decision needed). A valid new course, with its code
+and name typed, sent no request and showed no message, in v1.18.83 and the build before it.
+`courseSchema` requires a `year`, which has no field of its own on the form; the form gave it no
+default, so the check failed on a value nobody could see. Only typing in the year box (which sets
+it) made the course save, and a custom semester has no year box at all. The Edit form had the
+same fault and got its default in September (`35be9ae13`); the Add form never did. The E2E test
+"should create a new course" did not notice: it accepts a missing request and only checks that
+the course list has entries. Now the form starts with the current year. 2 tests in
+`AddCourseModal.test.tsx` (a default course, a custom semester) fail on the old form: no
+`onAdd`. In a packaged build the same walk, a new course with nothing but code and name, sent
+the request.
+
 **2026-12-01: SMS Lite started a second time opens the running one, and stops only a hung SMS
 Lite** (#532, `eaf81fc02`; todo 58's last open note, "SMS Lite's last resort was never seen
 working in a packaged build"; no decision needed to look, two to fix). Run with a packaged

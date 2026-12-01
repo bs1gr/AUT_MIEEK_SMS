@@ -46,6 +46,9 @@ const AddCourseModal: React.FC<AddCourseModalProps> = ({ onClose, onAdd }) => {
       description: '',
       credits: 3,
       semester: generateSemester('spring', new Date().getFullYear().toString(), ''),
+      // Required by courseSchema but without a visible field. Left out, a valid form failed
+      // silently (no message, no request) until the year box was edited.
+      year: new Date().getFullYear(),
       instructor: '',
       absence_penalty: 0,
     },
