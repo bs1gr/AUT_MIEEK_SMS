@@ -59,6 +59,53 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.84] - 2026-12-02
+
+### Bug Fixes
+- **courses**: Add Course saves without the year box being edited (#533)
+- **lite**: a second start opens the running SMS Lite, and only a hung one is stopped (#532)
+- **update**: rebuild hidden and unattended after an update (#531)
+- **control-api**: say that the password has to be changed first (#530)
+- **update**: read the host task's status file with its byte-order mark (#529)
+- **installer**: a silent update installs without asking first (#528)
+- **ci**: housekeeping carries on after a dropped connection (#524)
+
+### Documentation
+- **plan**: #532 merged (SMS Lite's second start)
+- **plan**: the Semester Archive Preview button is not an issue
+- **plan**: #530 and #531 merged (todo 88)
+- **plan**: what the next two updates from the page can prove
+- **plan**: #528 and #529 merged
+- **plan**: #527 merged; the 7-day purge is done
+- **plan**: cross-spawn 7.1.2 for GHSA-ghv9-86vm-4v8m (#526)
+- **plan**: #524 and #525 merged; the GitHub backlog purge is done
+- **plan**: v1.18.83 released and verified; the cloud VM runs it
+
+### Tests
+- **deps**: read the report PDFs with whitespace flattened; pypdf 7.2 (#521)
+
+### Dependencies
+- **frontend**: tar 8.0.4 for GHSA-25mm-r35j-6hgm (#536)
+- bump minimatch from 11.0.4 to 11.0.10 in /src/frontend (#534)
+- bump cross-spawn from 7.0.6 to 7.1.2 in /src/frontend (#526)
+- **frontend**: glob 14.0.7 for GHSA-qxr8-q827-836c (#525)
+- **frontend**: move seven transitive @babel packages to 7.29.16 together (#522)
+- bump @hookform/resolvers from 6.0.1 to 7.0.9 in /src/frontend (#518)
+- bump the pip-minor-patch group across 1 directory with 4 updates (#520)
+- bump the npm-minor-patch group in /src/frontend with 75 updates (#515)
+- bump brace-expansion from 1.1.21 to 1.1.22 in /src/frontend (#519)
+- bump @babel/traverse from 7.29.14 to 7.29.16 in /src/frontend (#516)
+- bump @babel/plugin-transform-modules-systemjs in /src/frontend (#517)
+
+### CI/CD
+- **housekeeping**: keep workflow runs 7 days instead of 30 (#527)
+- one housekeeping workflow that deletes old runs, artifacts, caches and deployments (#523)
+- bump slackapi/slack-github-action from 4.0.0 to 4.1.0 (#512)
+
+### Chores
+- **deps-dev**: bump minimatch from 11.0.4 to 11.0.10 (#535)
+
 ## [1.18.83] - 2026-11-28
 
 ### Features
@@ -5229,6 +5276,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
