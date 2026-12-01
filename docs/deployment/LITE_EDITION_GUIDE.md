@@ -86,6 +86,22 @@ cd "C:\Program Files\SMS\"
 .\SMS_Lite.exe
 ```
 
+### Starting It a Second Time, or With Port 8000 Taken
+
+From the first release after v1.18.83. SMS Lite uses port 8000. When something already holds it:
+
+- **The same version of SMS Lite is running:** the second start opens its page and closes
+  itself. The running copy is not disturbed, and a Logout that was about to stop it is called
+  off. A changed database setting applies only after the running copy has stopped.
+- **Another version of SMS Lite is running:** it is asked to stop, and the new one starts when
+  it has, about 40 seconds later.
+- **An SMS Lite that no longer answers:** it is stopped, and the new one starts.
+- **Any other program:** it is left running. A box names it and its process number, with
+  **Retry** (after closing that program) and **Cancel**.
+
+Up to v1.18.83, starting SMS Lite while it was running left no copy running: start it once
+more.
+
 ### First Login
 
 - **Local SQLite:** sign in with the administrator email and password you entered in the
@@ -339,7 +355,8 @@ Docker; only the `SMS_Manager.exe` launcher runs on Windows.
 **Try:**
 1. If Windows showed a Smart App Control message, see the section above
 2. Check Windows Event Viewer for error details
-3. Verify no other app is using port 8000
+3. Verify no other app is using port 8000 (from the first release after v1.18.83, SMS Lite
+   names such a program itself; see "Starting It a Second Time, or With Port 8000 Taken")
 4. Reinstall from installer
 5. Contact support with `debug.log` contents
 

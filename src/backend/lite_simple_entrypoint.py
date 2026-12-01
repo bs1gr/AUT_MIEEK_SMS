@@ -45,6 +45,8 @@ from backend.lite_db import (  # noqa: E402 - stdlib-only module
     windows_password_dialog,
     windows_retry_dialog,
 )
+from backend.lite_port import Outcome, make_way  # noqa: E402 - stdlib-only module
+from backend.version import get_version  # noqa: E402 - stdlib-only module
 
 # QNAP PostgreSQL credentials: AppData when installed, next to the source tree in development.
 _lite_appdata: Path | None
@@ -60,8 +62,23 @@ qnap_creds_file = _creds_candidate if _creds_candidate.exists() else None
 print(f"[DEBUG] QNAP credentials: {qnap_creds_file or f'none at {_creds_candidate}'}", file=sys.stderr)
 
 
-def _ask_retry(message: str) -> bool:
-    """While QNAP is unusable: log why, then let the user Retry (frozen app) or stop."""
+def _debug_log(msg: str) -> None:
+    """Write debug log to file instead of stderr (which may not exist in GUI mode)."""
+    if getattr(sys, 'frozen', False):
+        log_path = Path.home() / 'AppData' / 'Local' / 'SMS_Native_Lite_Simple' / 'debug.log'
+        try:
+            from datetime import datetime as _dt
+            ts = _dt.now().strftime('%H:%M:%S.%f')[:-3]
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(log_path, 'a', encoding='utf-8', errors='replace') as f:
+                f.write(f'[{ts}] {msg}\n')
+                f.flush()
+        except Exception:
+            pass
+
+
+def _ask_retry(message: str, title: str = 'SMS Lite — QNAP') -> bool:
+    """While Lite cannot start: log why, then let the user Retry (frozen app) or stop."""
     print(message, file=sys.stderr)
     # In frozen console=False builds stderr is devnull (see top of file); keep a trace in debug.log.
     if _lite_appdata is not None:
@@ -71,7 +88,7 @@ def _ask_retry(message: str) -> bool:
                 _log.write(f'{message}\n')
         except Exception:
             pass
-        return windows_retry_dialog(message)
+        return windows_retry_dialog(message, title)
     return False  # running from source: no dialog, just stop
 
 
@@ -88,6 +105,26 @@ def _ask_password(message: str) -> str | None:
         pass
     return windows_password_dialog(message)
 
+
+def _make_way_or_exit() -> None:
+    """Port 8000 before starting (backend/lite_port.py). Returns when it is free; ends this
+    process when there is nothing to start: SMS Lite already runs (its page is opened), or
+    another program holds the port and the user gave up."""
+    outcome = make_way(
+        8000,
+        get_version(),
+        open_page=lambda: webbrowser.open('http://127.0.0.1:8000'),
+        ask_retry=lambda message: _ask_retry(message, title='SMS Lite'),
+        log=lambda text: _debug_log(f'[lite_simple_entrypoint] {text}'),
+    )
+    if outcome is not Outcome.START:
+        sys.exit(0 if outcome is Outcome.ALREADY_RUNNING else 1)
+
+
+# The port first, before any database work: a second start only opens the running SMS Lite's
+# page and ends here. Not at import (tests import this module).
+if __name__ == '__main__':
+    _make_way_or_exit()
 
 # With credentials, Lite runs on QNAP or not at all - never on a local database (lite_db.py).
 _database_url, _sslmode = select_database(
@@ -353,45 +390,6 @@ def _monitor_shutdown() -> None:
             _cleanup_and_exit()
 
 
-def _debug_log(msg: str) -> None:
-    """Write debug log to file instead of stderr (which may not exist in GUI mode)."""
-    if getattr(sys, 'frozen', False):
-        log_path = Path.home() / 'AppData' / 'Local' / 'SMS_Native_Lite_Simple' / 'debug.log'
-        try:
-            from datetime import datetime as _dt
-            ts = _dt.now().strftime('%H:%M:%S.%f')[:-3]
-            with open(log_path, 'a', encoding='utf-8', errors='replace') as f:
-                f.write(f'[{ts}] {msg}\n')
-                f.flush()
-        except Exception:
-            pass
-
-
-def _stop_whatever_listens_on(port: int) -> list[int]:
-    """Stop the processes that hold `port` on this machine; returns their PIDs.
-
-    The last resort at startup, when the port Lite needs is held by something that does not
-    answer Lite's own shutdown request (a hung older instance, for one). psutil 7 named the
-    attribute `net_connections` and refuses the older `connections`: with that name the loop
-    raised before its first step, the error was swallowed, and nothing was ever stopped.
-    """
-    import psutil
-
-    stopped: list[int] = []
-    for proc in psutil.process_iter(['pid', 'name', 'net_connections']):
-        info = getattr(proc, 'info', None) or {}
-        if proc.pid == os.getpid():
-            continue
-        for conn in info.get('net_connections') or []:
-            laddr = getattr(conn, 'laddr', None)
-            if laddr and getattr(laddr, 'port', None) == port:
-                _debug_log(f'[lite_simple_entrypoint] Killing PID {proc.pid} ({info.get("name")})')
-                proc.kill()
-                stopped.append(proc.pid)
-                break
-    return stopped
-
-
 def _admin_account_exists(email: str) -> bool:
     try:
         from backend.db import SessionLocal
@@ -565,14 +563,6 @@ def main() -> None:
 
     _add_lite_lifecycle(app)
 
-    # Start background shutdown monitor. The inactivity clock starts now, not at import: startup
-    # can wait minutes (QNAP retry or password window), and the browser opens only after that.
-    with _shutdown_lock:
-        _last_api_request = time.time()
-    _mon = threading.Thread(target=_monitor_shutdown, daemon=True, name='lite-shutdown-monitor')
-    _mon.start()
-    _debug_log('[lite_simple_entrypoint] Shutdown monitor started.')
-
     # Determine frontend path (bundled mode uses _MEIPASS)
     if getattr(sys, 'frozen', False) and hasattr(sys, '_MEIPASS'):
         # Running from PyInstaller bundle
@@ -641,45 +631,17 @@ def main() -> None:
             return FileResponse(index_path)
         return JSONResponse({"detail": "Frontend not found"}, status_code=404)
 
-    # -----------------------------------------------------------------------
-    # Self-healing port check: if port 8000 is already occupied (stale
-    # instance), try to stop it gracefully then wait for the port to clear.
-    # -----------------------------------------------------------------------
-    import socket as _socket
-    import urllib.request as _urllib_req
+    # The port again, right before serving: two starts made together both pass the first check.
+    _make_way_or_exit()
 
-    def _port_in_use(port: int) -> bool:
-        with _socket.socket(_socket.AF_INET, _socket.SOCK_STREAM) as s:
-            s.settimeout(0.5)
-            return s.connect_ex(('127.0.0.1', port)) == 0
-
-    if _port_in_use(8000):
-        _debug_log('[lite_simple_entrypoint] Port 8000 already in use — signalling old instance to stop...')
-        try:
-            req = _urllib_req.Request(
-                'http://127.0.0.1:8000/api/v1/lite/schedule-shutdown',
-                data=b'',
-                method='POST',
-            )
-            _urllib_req.urlopen(req, timeout=2)
-            _debug_log('[lite_simple_entrypoint] Sent schedule-shutdown to old instance.')
-        except Exception as _pe:
-            _debug_log(f'[lite_simple_entrypoint] Could not signal old instance: {_pe}')
-            # Fallback: try to kill via psutil if available
-            try:
-                _stop_whatever_listens_on(8000)
-            except Exception as _ke:
-                # Said in the log: swallowed in silence, a failure here went unnoticed for months.
-                _debug_log(f'[lite_simple_entrypoint] Could not stop the process on port 8000: {_ke}')
-
-        # Wait up to 8 seconds for the port to free
-        for _i in range(16):
-            time.sleep(0.5)
-            if not _port_in_use(8000):
-                _debug_log('[lite_simple_entrypoint] Port 8000 now free.')
-                break
-        else:
-            _debug_log('[lite_simple_entrypoint] WARNING: port 8000 still occupied after 8 s — launching anyway.')
+    # Start background shutdown monitor. The inactivity clock starts now, not at import: startup
+    # can wait minutes (QNAP retry or password window, or the port check above), and the browser
+    # opens only after that. After the port check: it would end Lite under a Retry box still open.
+    with _shutdown_lock:
+        _last_api_request = time.time()
+    _mon = threading.Thread(target=_monitor_shutdown, daemon=True, name='lite-shutdown-monitor')
+    _mon.start()
+    _debug_log('[lite_simple_entrypoint] Shutdown monitor started.')
 
     # Start FastAPI server
     _debug_log('[lite_simple_entrypoint] Starting FastAPI server on port 8000...')

@@ -471,6 +471,41 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: SMS Lite started a second time opens the running one, and stops only a hung SMS
+Lite** (todo 58's last open note, "SMS Lite's last resort was never seen working in a packaged
+build"; no decision needed to look, two to fix). Run with a packaged build of v1.18.83's code
+on a throwaway profile, three things showed:
+- *A program that holds port 8000 and never answers* was stopped, and Lite started.
+- *A program that answers with an error* survived and Lite did not start. The search took every
+  connection with that local port for a holder. Windows lists a closed connection (TIME_WAIT)
+  under PID 0, which cannot be stopped, and that one refusal ended the search before it reached
+  the program.
+- *Starting Lite while it was running left no copy at all* after 36 seconds, also under someone
+  working in it. The new copy asked the old one to stop, waited 8 s and failed on the busy
+  port; the old one exited at 30 s. So since the day the check was written (`198a6ce03`,
+  2026-06-18): the stop took 30 s then too.
+
+**The owner's choices** (two questions, the same day): a second start "Open the running one";
+the last resort may stop "Only a hung SMS Lite". The rules now, in the new
+`backend/lite_port.py`: the same version running gets its page opened, a pending Logout stop
+called off, and the second start ends; another version is asked to stop and waited for (45 s);
+an `SMS_Lite.exe` that does not answer within 10 s, or did not stop, is stopped; any other
+program is left running and named in a Retry/Cancel box (English and Greek). Lite looks before
+any database work, so a second start touches neither the database nor the QNAP boxes, and once
+more before serving; the idle-shutdown timer starts after that, or it would end Lite under an
+open box. Only listening TCP sockets count as holders.
+
+Tests: `test_lite_port.py` (against Lite's real heartbeat and shutdown endpoints and real
+processes; before the new rules, 7 of its first 10 failed on the old logic moved into the new
+module, and the entry point's 4 failed) and the three updated last-resort tests of
+`test_psutil_attribute_names.py`. In a packaged build of the branch, each as expected: a
+second start (also right after a Logout), a suspended Lite replaced in 17 s, another program
+named and left running (Retry twice, Cancel), a UDP program with the same number ignored,
+v1.18.82 replaced by the new one in 39 s, and the Control Panel's restart. The guide
+(`LITE_EDITION_GUIDE.md`) says it. Not covered: with two Windows users on one PC, the second
+one's start opens the first one's copy at its sign-in page (before: neither ran). An installed
+PC gets this with the next release.
+
 **2026-12-01: the rebuild after an update runs hidden and unattended** (#531, `b238df289`; todo
 88; no decision needed). The update from the page ran `DOCKER.ps1 -Update` in a console window
 on the desktop of whoever was signed in, where it could also still ask a question. The update
@@ -3950,11 +3985,14 @@ word: the next release.
         files). The same class as the backups folder that PR 409 moved to a temporary one.~~
         **Done 2026-11-20** (`SMS_LOG_DIR`, under "In v1.18.78"; it was also
         `app.log` and the frontend logs).
-      - *SMS Lite's last resort was never seen working in a packaged build.* Since PR 412 it
+      - ~~*SMS Lite's last resort was never seen working in a packaged build.* Since PR 412 it
         stops whatever holds port 8000 again when that does not answer Lite's shutdown
         request, which is what the code was written to do; on the dev PC that includes a
         development server on port 8000. Worth one look in the next smoke test of the
-        packaged Lite.
+        packaged Lite.~~ **Looked 2026-12-01, found two faults, fixed the same day** (under
+        "On `main` since v1.18.83"): it failed after a closed connection, and a second start
+        left no copy running. It now stops only a hung SMS Lite (the owner's choice), so a
+        development server on port 8000 is left alone.
       - ~~*The gate's "changed tests only" rule can pass a commit on one test file.* In `-Quick`
         mode `COMMIT_READY` (`Invoke-TestSuite`) runs only the changed backend test files when
         its pattern finds any, whatever else the commit changes (source files, `conftest.py`).

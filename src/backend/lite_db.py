@@ -298,11 +298,11 @@ def windows_password_dialog(message: str) -> str | None:
     return result.stdout.decode("utf-8-sig", errors="replace") or None
 
 
-def windows_retry_dialog(message: str) -> bool:
+def windows_retry_dialog(message: str, title: str = "SMS Lite — QNAP") -> bool:
     """Native Retry/Cancel box (button captions follow the Windows language). True = Retry."""
     import ctypes
 
     mb_retrycancel, mb_iconerror, mb_topmost, idretry = 0x5, 0x10, 0x40000, 4
     user32 = getattr(ctypes, "windll").user32  # Windows-only attribute; Lite is a Windows app
-    result = user32.MessageBoxW(None, message, "SMS Lite — QNAP", mb_retrycancel | mb_iconerror | mb_topmost)
+    result = user32.MessageBoxW(None, message, title, mb_retrycancel | mb_iconerror | mb_topmost)
     return bool(result == idretry)
