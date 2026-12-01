@@ -6,8 +6,10 @@ scripted transport, and the whole clean-up runs against a fake API.
 
 from __future__ import annotations
 
+import http.client
 import importlib.util
 import sys
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -158,7 +160,8 @@ def test_next_link():
 
 
 class ScriptedApi(hk.Api):
-    """hk.Api with the network replaced by a list of (status, body, headers) answers."""
+    """hk.Api with the network replaced by a list of answers: (status, body, headers), or
+    an exception that the network would raise."""
 
     def __init__(self, answers):
         self.slept: list[float] = []
@@ -168,8 +171,10 @@ class ScriptedApi(hk.Api):
 
     def _send(self, method, url, data):
         self.sent.append((method, url))
-        status, body, headers = self.answers.pop(0)
-        return status, body, headers
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
 
 
 def test_deleting_requests_are_paced_and_reading_ones_are_not():
@@ -242,6 +247,52 @@ def test_paginate_follows_links_and_fails_loudly():
     assert api.sent[0][1].endswith("/list?a=1&per_page=100")
 
 
+# ---------------------------------------------------------------- requests: no answer at all
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        # what stopped the backlog purge on 2026-12-01 after 1,821 deletions
+        http.client.RemoteDisconnected("Remote end closed connection without response"),
+        ConnectionResetError(10054, "An existing connection was forcibly closed"),
+        TimeoutError("The read operation timed out"),
+        urllib.error.URLError(ConnectionRefusedError(10061, "refused")),
+        http.client.IncompleteRead(b"partial"),
+    ],
+    ids=lambda e: type(e).__name__,
+)
+def test_a_dropped_connection_is_tried_again_after_a_pause(error):
+    api = ScriptedApi([error, (204, b"", {})])
+    assert api.request("DELETE", "/x")[0] == 204
+    assert len(api.sent) == 2
+    assert api.slept == [hk.DELETE_PAUSE_SECONDS, 10.0, hk.DELETE_PAUSE_SECONDS]
+
+
+def test_a_connection_that_stays_down_ends_in_an_error_that_names_it():
+    api = ScriptedApi([ConnectionResetError("reset by peer")] * (hk.MAX_RETRIES + 1))
+    with pytest.raises(hk.ApiError) as raised:
+        api.request("GET", "/x")
+    assert str(raised.value) == (
+        "GET https://api.github.com/x: no answer after 4 tries "
+        "(ConnectionResetError: reset by peer)"
+    )
+    assert api.slept == [10.0, 30.0, 90.0]
+
+
+@pytest.mark.parametrize("status", [502, 503, 504])
+def test_a_gateway_error_is_tried_again_after_a_pause(status):
+    api = ScriptedApi([(status, b"", {}), (200, b"{}", {})])
+    assert api.request("GET", "/x")[0] == 200
+    assert api.slept == [10.0]
+
+
+def test_a_gateway_error_that_persists_is_answered_like_any_other_status():
+    api = ScriptedApi([(503, b"", {})] * (hk.MAX_RETRIES + 1))
+    assert api.request("GET", "/x")[0] == 503
+    assert api.slept == [10.0, 30.0, 90.0]
+
+
 # ---------------------------------------------------------------- the deletion loop
 
 
@@ -261,6 +312,8 @@ class FakeApi:
         answer = self.answers.get((method, path), 204)
         if isinstance(answer, list):
             answer = answer.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
         if isinstance(answer, tuple):
             return answer[0], answer[1], {}
         return answer, None, {}
@@ -336,6 +389,15 @@ def test_active_deployment_is_made_inactive_then_deleted():
     )
     assert made_inactive == [{"id": 0, "created_at": ago(100)}]
     assert k.tallies["deployments"].deleted == 1
+
+
+def test_an_error_while_deleting_counts_that_item_and_the_rest_as_left():
+    api = FakeApi({("DELETE", "/r/2"): hk.ApiError("DELETE /r/2: no answer")})
+    k = keeper(api)
+    with pytest.raises(hk.ApiError):
+        k.delete_all("runs", items(5), lambda i: f"/r/{i['id']}", str)
+    t = k.tallies["runs"]
+    assert (t.candidates, t.deleted, t.failed, t.left) == (5, 2, 0, 3)
 
 
 # ---------------------------------------------------------------- the whole clean-up
@@ -449,4 +511,43 @@ def test_report_shows_mode_counts_dates_stops_and_errors():
         f"| workflow runs | 7 | {ago(100)[:10]} to {ago(94)[:10]} | 0 | 0 | 0 |" in text
     )
     assert "Stopped early: the budget of 500 deletions is used up" in text
-    assert "**Error:** ApiError" in text
+    assert (
+        "**Error:** ApiError: GET x answered HTTP 500: boom. The run stopped there; "
+        "the next run picks up what is left." in text
+    )
+
+
+class FrozenDatetime(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
+def test_run_reports_what_is_left_when_the_connection_stays_down(monkeypatch, capsys):
+    """The purge of 2026-12-01: an error part-way reported "Left for the next run: 0"."""
+    api = FakeApi(
+        answers={
+            ("DELETE", "/repos/o/r/actions/runs/3"): hk.ApiError(
+                "DELETE /repos/o/r/actions/runs/3: no answer after 4 tries "
+                "(RemoteDisconnected: Remote end closed connection without response)"
+            )
+        },
+        lists=repo_lists(),
+    )
+    monkeypatch.setattr(hk, "Api", lambda **_: api)
+    monkeypatch.setattr(hk, "datetime", FrozenDatetime)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)  # set on a GitHub runner
+    args = SimpleNamespace(
+        **vars(ARGS), token="t", api_url="", dry_run=False, max_deletes=500
+    )
+    assert hk.run(args) == 1
+    report = capsys.readouterr().out
+    assert (
+        f"| workflow runs | 1 | {ago(60)[:10]} to {ago(60)[:10]} | 0 | 0 | 1 |"
+        in report
+    )
+    assert (
+        "(RemoteDisconnected: Remote end closed connection without response). "
+        in report
+    )
+    assert "The run stopped there; the next run picks up what is left." in report

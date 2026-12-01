@@ -13,8 +13,10 @@ Deletes, oldest first:
 Every number in its report counts what it actually did. GitHub asks for about a second between
 deleting requests, and GITHUB_TOKEN allows 1,000 requests an hour for the whole repository: the
 script paces itself, backs off when GitHub says so, stops without failing when --max-deletes is
-used up or the hourly allowance runs low, and says how much is left for the next run. It exits 1
-when a deletion failed (other than "already gone") or the API could not be read.
+used up or the hourly allowance runs low, and says how much is left for the next run. A request
+that gets no answer (a dropped connection, a timeout) or a 502/503/504 is tried again up to three
+times, 10, 30 and 90 seconds later. It exits 1 when a deletion failed (other than "already
+gone") or the API could not be read or reached; the report still counts what is left.
 
 Standard library only (the workflow installs nothing). The rules are tested without the network
 in scripts/tests/test_repo_housekeeping.py. It lives in scripts/ci/ and not in .github/scripts/,
@@ -24,6 +26,7 @@ which is packed into the installer and the backend Docker image.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -42,7 +45,12 @@ RELEASE_TAG = re.compile(r"^v1\.\d+\.\d+$")
 PR_CACHE_REF = re.compile(r"^refs/pull/(\d+)/")
 RATE_LIMIT_FLOOR = 50  # requests kept back from the hourly allowance
 DELETE_PAUSE_SECONDS = 1.0  # GitHub: about one second between mutating requests
-MAX_RETRIES = 3  # after GitHub's "secondary rate limit"
+MAX_RETRIES = 3  # new tries after a secondary rate limit, no answer, or a 502/503/504
+# The first wait after no answer or a 502/503/504; three times as long each time after that.
+RETRY_PAUSE_SECONDS = 10.0
+GATEWAY_ERRORS = frozenset({502, 503, 504})  # GitHub briefly overloaded or unavailable
+# No answer at all: a dropped or reset connection, a timeout, a broken response.
+NETWORK_ERRORS = (OSError, http.client.HTTPException)
 
 
 def parse_time(value: str) -> datetime:
@@ -199,10 +207,25 @@ class Api:
                 )
             if method != "GET":
                 self.sleep(self.pause)
-            status, raw, headers = self._send(method, url, data)
+            last_try = attempt == MAX_RETRIES
+            try:
+                status, raw, headers = self._send(method, url, data)
+            except NETWORK_ERRORS as err:
+                # A DELETE that was done before the connection dropped answers 404 next
+                # time, which counts as "already gone".
+                problem = f"{type(err).__name__}: {err}"
+                if last_try:
+                    raise ApiError(
+                        f"{method} {url}: no answer after {MAX_RETRIES + 1} tries ({problem})"
+                    ) from err
+                self._wait_to_retry(attempt, method, url, problem)
+                continue
             if "x-ratelimit-remaining" in headers:
                 self.rate_remaining = int(headers["x-ratelimit-remaining"])
             payload = _decode(raw)
+            if status in GATEWAY_ERRORS and not last_try:
+                self._wait_to_retry(attempt, method, url, f"HTTP {status}")
+                continue
             if status in (403, 429):
                 if headers.get("x-ratelimit-remaining") == "0":
                     raise Stop("API allowance used up for this hour")
@@ -217,6 +240,15 @@ class Api:
                     continue
             return status, payload, headers
         raise AssertionError("unreachable")
+
+    def _wait_to_retry(self, attempt: int, method: str, url: str, problem: str) -> None:
+        pause = RETRY_PAUSE_SECONDS * 3**attempt
+        print(
+            f"{method} {url}: {problem}; trying again in {pause:g} s",
+            file=sys.stderr,
+            flush=True,
+        )
+        self.sleep(pause)
 
     def paginate(self, path: str, key: str | None) -> Iterator[dict[str, Any]]:
         sep = "&" if "?" in path else "?"
@@ -284,6 +316,9 @@ class Housekeeper:
                 self.stopped = str(stop)
                 tally.left = len(items) - index
                 break
+            except Exception:  # an error ends the run: this item and the rest are left
+                tally.left = len(items) - index
+                raise
             self.deletes_done += 1
             if status in (202, 204, 404):  # 404: already gone
                 tally.deleted += 1
@@ -411,7 +446,10 @@ def render_report(keeper: Housekeeper, args: Any, notes: list[str]) -> str:
     if keeper.stopped:
         lines.append(f"- Stopped early: {keeper.stopped}. The next run continues.")
     if keeper.error:
-        lines.append(f"- **Error:** {keeper.error}")
+        lines.append(
+            f"- **Error:** {keeper.error.rstrip('.')}. The run stopped there; "
+            "the next run picks up what is left."
+        )
     for kind, t in keeper.tallies.items():
         lines.extend(f"- Failed ({kind}): {failure}" for failure in t.failures[:20])
     return "\n".join(lines)

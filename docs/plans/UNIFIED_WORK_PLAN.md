@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.83
-**Last Updated**: November 28, 2026
+**Last Updated**: December 1, 2026
 **Status**: ✅ **v1.18.83 released 2026-11-28** (tag on `7f548ee89`, run by the assistant; the
 owner: "release v1.18.83"). It carries PRs 510 and 511, under "In v1.18.83" below: the
 Attendance page lists only the courses taught on the selected day (511), and `pypdf` held below
@@ -471,6 +471,18 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: housekeeping carries on after a dropped connection** (PR 524; no decision
+needed). The purge from this PC stopped at 01:56 local after 1,821 deleted runs: GitHub closed
+one connection without an answer (`RemoteDisconnected`), and that one error ended the whole
+run. Its table then said "Left for the next run: 0" for runs, with 1,707 left. Now a request that
+gets no answer (a dropped or reset connection, a timeout) or a 502/503/504 is tried again up to
+three times, 10, 30 and 90 seconds later. Only then does the run stop and fail; the table counts
+the item it stopped on and the rest as left, and says that the run stopped there. 12 new tests
+(39 in all), each failing on the old script first. Meanwhile the first nightly run (02:03 UTC,
+500 at most) deleted 500 runs and left 1,210 runs, 1,681 artifacts, 44 caches and 25
+deployments, as designed. The purge started again at 05:11 local with the script on `main`,
+another attempt only after a dropped connection (five at most).
+
 **2026-11-30: one cleanup workflow that deletes, `repo-housekeeping.yml`** (the owner: "a
 workflow ... to do a comprehensive cleanup of all the github useless log files, old workflows,
 residues ... instead, now are various workflows that running without a tidy up logic"; scope,
@@ -499,9 +511,13 @@ stays). `release-asset-sanitizer.yml` no longer runs after every CI run (114 of 
 runs): CI has no release-event runs any more; its release events and daily run stay. A local
 dry run against the repository (read-only, the owner's `gh` login): 3,512 runs (created
 2026-09-11 to 10-31), 1,503 more artifacts (11-01 to 11-16), 47 caches and 25 deployments to
-delete. **Waits for the owner:** the go on the counts of the pull request's dry run; the merge
-comes only then, since the schedule deletes from its first night. Repository setting left
-alone: artifact and log retention stays at 90 days (lowering it also shortens logs).
+delete. The pull request's own dry run on GitHub (run 46526094431): 3,512 runs, 1,517
+artifacts, 42 caches and 25 deployments. **Merged as #523 (`0bb5325c4`) on the owner's go**
+(2026-12-01 about 00:50 local, "Go: merge and delete", with "Purge now from this PC": the same
+script and rules once with the owner's `gh` login, which allows 5,000 requests an hour). Local
+gate: backend 2,538; CI on the pull request's head: backend 2,527 passed / 57 skipped, frontend
+183 files / 2,418 tests. Repository setting left alone: artifact and log retention stays at 90
+days (lowering it also shortens logs).
 
 **2026-11-30: `pypdf` 7.2 for the tests** (Dependabot #514; no decision needed). 7.2 prints a
 table row of the report PDFs on one line, its cells apart by spaces, where 7.1 put each cell
@@ -3537,9 +3553,10 @@ role").
 courses taught on the selected day; no database change. The cloud VM runs it since the same
 evening (the owner: "update the VM to v1.18.83").
 
-**GitHub housekeeping (2026-11-30, under "On `main` since v1.18.83"):** the owner chose "dry run
-first, then purge". Left: the owner's go on the counts of the pull request's dry run on GitHub,
-then the merge and runs of 500 until the backlog (about 5,000 items) is gone.
+**GitHub housekeeping (2026-11-30, under "On `main` since v1.18.83"):** merged as #523 on the
+owner's go. The backlog purge from this PC (the owner's choice) started again at 05:11 local on
+2026-12-01 after a dropped connection, which PR 524 fixes. Nothing is left for the owner; the
+purge's numbers come with the plan commit after 524.
 
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;
