@@ -4161,8 +4161,11 @@ that entry is in part 2 of the archive):
   buttons; the light footer (`text-gray-400`, 2.5:1); small `text-slate-400` and
   `text-emerald-500` text on the dashboard (2.3–2.6:1).~~ **Fixed 2026-11-20 (the owner:
   "Fix all four"):** at least 4.5:1 in all 32 combinations of theme and appearance (under "In v1.18.78"). Not issues: greyed calendar days
-  (disabled), the Operations section headings (audit false positive, checked visually);
-  the Semester Archive "Preview" button looks like a dimmed disabled button (not checked).
+  (disabled), the Operations section headings (audit false positive, checked visually), and
+  the Semester Archive "Preview" button (checked 2026-12-01 in a browser with test data: it is
+  dimmed only because it is disabled until a semester is chosen; then white on blue-600,
+  5.17:1, in all 16 combinations of light or dark and appearance, on
+  `/admin/semester-archive`).
 
 **Where the rest went (2026-11-15, todo 57).** The closed entries of this list, the notes that
 stood between them (the Tailwind 4 migration, the dependency rounds, the September and October
