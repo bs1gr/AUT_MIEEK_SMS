@@ -1206,8 +1206,18 @@ begin
     Msg := FmtMessage(CustomMessage('ExistingUpgradePrompt'), [PreviousVersion, PreviousInstallPath, '{#MyAppVersion}']);
   end;
 
-  // Show upgrade confirmation dialog
-  Choice := MsgBox(Msg, mbInformation, MB_YESNO);
+  // Show upgrade confirmation dialog, unless the run is silent: then nobody may be there to
+  // answer. The Docker host task's update and SMS Lite's Update start this installer with
+  // /VERYSILENT /SUPPRESSMSGBOXES to upgrade, and /SUPPRESSMSGBOXES never silences a MsgBox of
+  // this [Code] (only Inno's own boxes and SuppressibleMsgBox). On 2026-12-01 an update from the
+  // page waited here until the owner clicked Yes (plan todo 40).
+  if WizardSilent then
+  begin
+    Log('InitializeSetup: silent run, upgrading without asking');
+    Choice := IDYES;
+  end
+  else
+    Choice := MsgBox(Msg, mbInformation, MB_YESNO);
 
   case Choice of
     IDYES:
