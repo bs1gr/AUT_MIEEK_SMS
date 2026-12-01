@@ -5,7 +5,8 @@ version in requirements.txt) refuses the old name with "invalid attr name". Two 
 used it, and both swallowed the error:
 
 - SMS Lite's last resort at startup, when port 8000 is held by something that does not answer
-  its shutdown request: nothing was ever stopped, and Lite went on to fail on the busy port.
+  its shutdown request: nothing was ever stopped, and Lite went on to fail on the busy port
+  (it is in `lite_port.py` since December 2026).
 - `GET /admin/debug-processes`: every call answered "Process diagnostics unavailable" (the
   endpoint itself was removed in November 2026; nothing called it).
 """
@@ -13,16 +14,15 @@ used it, and both swallowed the error:
 from __future__ import annotations
 
 import ast
-import importlib
 import os
 import socket
 import subprocess
 import sys
-import time
 from pathlib import Path
 
 import psutil
-import pytest
+
+from backend import lite_port
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,23 +60,12 @@ def _attribute_lists():
 def test_every_attribute_name_given_to_psutil_exists():
     lists = _attribute_lists()
     # The call of SMS Lite's last resort must be among them, or the scan no longer finds calls.
-    assert any(where.startswith("lite_simple_entrypoint.py:") for where, _ in lists), lists
+    assert any(where.startswith("lite_port.py:") for where, _ in lists), lists
 
     known = set(psutil.Process().as_dict().keys())
     unknown = [f"{where}: {name}" for where, names in lists for name in names if name not in known]
 
     assert unknown == []
-
-
-@pytest.fixture
-def lite_module():
-    saved_env = dict(os.environ)
-    try:
-        mod = importlib.import_module("backend.lite_simple_entrypoint")
-    finally:
-        os.environ.clear()
-        os.environ.update(saved_env)
-    return mod
 
 
 def _free_port() -> int:
@@ -91,9 +80,9 @@ def _listening(port: int) -> bool:
         return probe.connect_ex(("127.0.0.1", port)) == 0
 
 
-def test_lite_stops_the_process_that_holds_its_port(lite_module):
+def test_lite_stops_the_process_that_holds_its_port(monkeypatch):
     """A process of this test's own listens on a free port, as a hung older instance would on
-    8000. The function finds it by the port and stops it, and nothing else."""
+    8000. SMS Lite finds it by the port and stops it, and nothing else."""
     port = _free_port()
     holder = subprocess.Popen(
         [
@@ -114,8 +103,10 @@ def test_lite_stops_the_process_that_holds_its_port(lite_module):
         # launcher, and the interpreter that holds the port is a child of the process started.
         listener_pid = int(holder.stdout.readline().strip())
         assert _listening(port)
+        # Only SMS Lite is stopped: the test's process stands in for SMS_Lite.exe.
+        monkeypatch.setattr(lite_port, "LITE_PROCESS_NAME", psutil.Process(listener_pid).name())
 
-        stopped = lite_module._stop_whatever_listens_on(port)
+        stopped = lite_port.stop_hung_lite(port, log=lambda text: None)
 
         assert stopped == [listener_pid]
         holder.wait(timeout=15)
@@ -129,19 +120,19 @@ def test_lite_stops_the_process_that_holds_its_port(lite_module):
             holder.stdout.close()
 
 
-def test_lite_stops_nothing_when_the_port_is_free(lite_module):
+def test_lite_stops_nothing_when_the_port_is_free():
     port = _free_port()
 
-    assert lite_module._stop_whatever_listens_on(port) == []
+    assert lite_port.stop_hung_lite(port, log=lambda text: None) == []
 
 
-def test_lite_never_stops_itself(lite_module):
+def test_lite_never_stops_itself(monkeypatch):
     """The test process itself listens on the port."""
+    monkeypatch.setattr(lite_port, "LITE_PROCESS_NAME", psutil.Process().name())
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as own:
         own.bind(("127.0.0.1", 0))
         own.listen()
         port = own.getsockname()[1]
 
-        assert lite_module._stop_whatever_listens_on(port) == []
-
-    time.sleep(0)  # still running
+        assert lite_port.listeners_on(port) == []
+        assert lite_port.stop_hung_lite(port, log=lambda text: None) == []
