@@ -5,6 +5,7 @@ import { isAxiosError } from 'axios';
 // sends neither, so the Control API refused it whenever the browser was not on the server itself:
 // in the Docker edition every Updates request answered 403.
 import { controlApiClient } from '@/api/api';
+import { getApiErrorCode } from '@/utils/errorMessage';
 import { useLanguage } from '../../LanguageContext';
 import { useDateTimeFormatter } from '@/contexts/DateTimeSettingsContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -266,11 +267,17 @@ export const UpdatesPanel: React.FC = () => {
       window.dispatchEvent(new Event('sms:update-status'));
     } catch (err) {
       setErrorKind('check');
-      setError(err instanceof Error ? err.message : 'Failed to check for updates');
+      setError(
+        getApiErrorCode(err) === 'AUTH_PASSWORD_CHANGE_REQUIRED'
+          ? t('controlPanel.passwordChangeRequiredNotice')
+          : err instanceof Error
+            ? err.message
+            : 'Failed to check for updates',
+      );
     } finally {
       setLoading(false);
     }
-  }, [formatTime]);
+  }, [formatTime, t]);
 
   const deploymentMode = updateInfo?.deployment_mode;
 
@@ -308,7 +315,11 @@ export const UpdatesPanel: React.FC = () => {
       const data = isAxiosError(err)
         ? (err.response?.data as { detail?: string; message?: string } | undefined)
         : undefined;
-      failInstall(data?.message || data?.detail || (err instanceof Error ? err.message : '') || t('updateInstallFailed'));
+      failInstall(
+        getApiErrorCode(err) === 'AUTH_PASSWORD_CHANGE_REQUIRED'
+          ? t('controlPanel.passwordChangeRequiredNotice')
+          : data?.message || data?.detail || (err instanceof Error ? err.message : '') || t('updateInstallFailed'),
+      );
       setInstalling(false);
     }
   }, [deploymentMode, failInstall, known, releaseChannel, startUpdaterPolling, t]);

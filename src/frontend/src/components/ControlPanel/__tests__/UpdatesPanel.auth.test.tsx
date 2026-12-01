@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { InternalAxiosRequestConfig } from 'axios';
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { controlApiClient } from '@/api/api';
 import authService from '@/services/authService';
 import { UpdatesPanel } from '../UpdatesPanel';
@@ -63,5 +63,29 @@ describe('UpdatesPanel sends the login token', () => {
     await waitFor(() => expect(seen.length).toBeGreaterThan(0));
     expect(seen[0].url).toBe('/maintenance/updates/check');
     expect(seen[0].authorization).toBe('Bearer admin-access-token');
+  });
+
+  // Plan todo 88: a pending password change showed only "Request failed with status code 403".
+  it('says that the password has to be changed first when the server refuses for that', async () => {
+    controlApiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      // The app's error body for an HTTPException with a structured detail.
+      const response = {
+        data: {
+          success: false,
+          error: { code: 'HTTP_403', details: { error_code: 'AUTH_PASSWORD_CHANGE_REQUIRED' } },
+        },
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config,
+      };
+      throw new AxiosError('Request failed with status code 403', 'ERR_BAD_REQUEST', config, null, response);
+    };
+    const user = userEvent.setup();
+    render(<UpdatesPanel />);
+    await user.click(screen.getByRole('button', { name: /checkForUpdates/ }));
+
+    expect(await screen.findByText('controlPanel.passwordChangeRequiredNotice')).toBeInTheDocument();
+    expect(screen.queryByText(/status code 403/)).not.toBeInTheDocument();
   });
 });

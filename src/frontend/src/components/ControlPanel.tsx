@@ -315,6 +315,32 @@ const ControlPanel: React.FC<ControlPanelProps> = ({ showTitle = true, variant =
             </div>
           </div>
         )}
+
+        {/* Until then the server refuses this account, which showed as a bare "403" (todo 88). */}
+        {Boolean(user?.password_change_required) && (
+          <div
+            role="alert"
+            className={
+              isEmbedded
+                ? 'mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3'
+                : 'mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/30 px-4 py-3'
+            }
+          >
+            <p className={isEmbedded ? 'text-sm font-semibold text-amber-900' : 'text-sm font-semibold text-yellow-900 dark:text-yellow-200'}>
+              {t('controlPanel.passwordChangeRequiredNotice')}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('maintenance');
+                setExpandAdminUsers(true);
+              }}
+              className="rounded-full bg-amber-800 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-900"
+            >
+              {t('controlPanel.passwordChangeRequiredButton')}
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Tabs */}
