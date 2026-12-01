@@ -403,7 +403,11 @@ def _read_host_updater_status(job_id: str) -> Optional[Dict[str, Any]]:
     if status_file is None or not status_file.exists():
         return None
     try:
-        return json.loads(status_file.read_text(encoding="utf-8"))
+        # utf-8-sig: the host task runs under Windows PowerShell 5.1, whose `Set-Content -Encoding
+        # UTF8` writes a byte-order mark first, and json.loads refuses one. Read as plain UTF-8,
+        # every status file came back as nothing: the page's timeline stayed at "handed to the
+        # host task", and after the restart a finished update was "not found" (plan todo 40).
+        return json.loads(status_file.read_text(encoding="utf-8-sig"))
     except Exception:
         return None
 

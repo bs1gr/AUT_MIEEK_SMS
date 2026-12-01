@@ -287,6 +287,82 @@ def test_docker_status_survives_the_container_rebuild(client, monkeypatch, tmp_p
     assert (data["status"], data["phase"], data["target_version"]) == ("completed", "bridge_completed", "1.18.57")
 
 
+def _status_file_as_windows_powershell_writes_it(path, payload: dict) -> None:
+    # As the host task wrote it on 2026-12-01 (plan todo 40): Windows PowerShell 5.1 runs
+    # scripts/update-watcher.ps1, and its `Set-Content -Encoding UTF8` puts a byte-order mark
+    # first; CRLF line ends and ConvertTo-Json's spacing come with it.
+    items = list(payload.items())
+    lines = ["{"]
+    for index, (key, value) in enumerate(items):
+        lines.append(f'    "{key}":  {json.dumps(value)}' + ("," if index < len(items) - 1 else ""))
+    lines.append("}")
+    path.write_bytes(b"\xef\xbb\xbf" + "\r\n".join(lines).encode("utf-8"))
+
+
+def test_the_status_file_of_windows_powershell_survives_the_rebuild(
+    client, monkeypatch, tmp_path, control_admin_headers
+):
+    # Plan todo 40, 2026-12-01: after the update from v1.18.80 to v1.18.83 the page said "Automatic
+    # update failed. Please run the installer manually" although the update had worked: json.loads
+    # refused the byte-order mark, so the job was "not found".
+    from backend.routers.control import maintenance
+
+    _docker_context(monkeypatch)
+    monkeypatch.setenv("SMS_HOST_UPDATER_BRIDGE", "1")
+    monkeypatch.setenv("SMS_HOST_UPDATER_TRIGGER_DIR", str(tmp_path))
+    job_id = "fa58be8e9dbc4f82baeb13fbf1b089da"
+    _status_file_as_windows_powershell_writes_it(
+        tmp_path / f"update_status_{job_id}.json",
+        {
+            "job_id": job_id,
+            "status": "completed",
+            "phase": "bridge_completed",
+            "progress_percent": 100,
+            "message": "Updated to 1.18.83.",
+            "error": None,
+            "target_version": "1.18.83",
+            "updated_at": "2026-12-01T09:55:23Z",
+        },
+    )
+    assert maintenance._get_auto_update_job(job_id) is None
+
+    data = client.get(
+        f"/control/api/maintenance/updates/auto-install/{job_id}/status", headers=control_admin_headers
+    ).json()
+    assert (data["status"], data["phase"], data["target_version"]) == ("completed", "bridge_completed", "1.18.83")
+
+
+def test_the_timeline_follows_the_host_task_while_the_app_still_runs(
+    client, monkeypatch, tmp_path, control_admin_headers
+):
+    # The same mark kept the page at "5 %, handed to the host task" while the task downloaded,
+    # installed and rebuilt: the job held in memory never took the status file's phase.
+    from backend.routers.control import maintenance
+
+    _docker_context(monkeypatch)
+    monkeypatch.setenv("SMS_HOST_UPDATER_BRIDGE", "1")
+    monkeypatch.setenv("SMS_HOST_UPDATER_TRIGGER_DIR", str(tmp_path))
+    job_id = maintenance._create_auto_update_job(current_version="1.18.80", channel="stable", install_mode="silent")
+    _status_file_as_windows_powershell_writes_it(
+        tmp_path / f"update_status_{job_id}.json",
+        {
+            "job_id": job_id,
+            "status": "running",
+            "phase": "installing",
+            "progress_percent": 55,
+            "message": "Installing 1.18.83 (Docker edition).",
+            "error": None,
+            "target_version": "1.18.83",
+            "updated_at": "2026-12-01T09:52:30Z",
+        },
+    )
+
+    data = client.get(
+        f"/control/api/maintenance/updates/auto-install/{job_id}/status", headers=control_admin_headers
+    ).json()
+    assert (data["status"], data["phase"], data["progress_percent"]) == ("running", "installing", 55)
+
+
 def test_a_failure_of_the_host_task_is_named_for_the_page(client, monkeypatch, tmp_path, control_admin_headers):
     # Plan todo 66: the page showed the host task's English text as the failure; it now gets a
     # reason it can say in its own language, and the text stays as the technical detail.

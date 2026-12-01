@@ -471,6 +471,20 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: the page follows an update from the page to its end** (PR 529; found by todo
+40's last step; no decision needed). During the Docker test install's update from v1.18.80 to
+v1.18.83 the page said "5 %, handed to the host task" while the host task downloaded, installed
+and rebuilt. Once the app was back it said "Automatic update failed. Please run the installer
+manually", although the update had worked. The host task runs under Windows PowerShell 5.1,
+whose `Set-Content -Encoding UTF8` writes a byte-order mark before the status file's JSON; the
+server read the file as plain UTF-8, `json.loads` refused it, and the error was swallowed. So
+the job held in memory never took the file's phase, and after the restart, with only the file
+left, the job was "not found". The server now reads the file as `utf-8-sig`, with or without
+the mark. 2 tests write the file exactly as the host task did (the mark, CRLF, its spacing); on
+the old code they failed with "not found" and with "queued" at 0 %, what the page showed. The
+heartbeat file has the same mark, but only its age is read. Proven only by the next update from
+the page to a release that carries it.
+
 **2026-12-01: a silent update installs without asking first** (PR 528; found by todo 40's last
 step; no decision needed). The Docker test install's update from the page, v1.18.80 to v1.18.83,
 stopped in the installer at "Version v1.18.80 is already installed … press YES to update to
