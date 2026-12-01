@@ -471,6 +471,20 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
+**2026-12-01: a silent update installs without asking first** (PR 528; found by todo 40's last
+step; no decision needed). The Docker test install's update from the page, v1.18.80 to v1.18.83,
+stopped in the installer at "Version v1.18.80 is already installed … press YES to update to
+v1.18.83 or NO to cancel" and waited there until the owner clicked Yes. The host task starts the
+installer with `/VERYSILENT /SUPPRESSMSGBOXES`, and so does SMS Lite's Update, but
+`/SUPPRESSMSGBOXES` silences only Inno Setup's own boxes and `SuppressibleMsgBox`, never a
+`MsgBox` of the script's `[Code]`. `InitializeSetup` has asked with a plain `MsgBox` since
+February (`a46e7c46d`), so every silent upgrade so far stopped there for a click (the earlier
+updates from the page had someone at the PC). Now a silent run answers Yes itself and logs it;
+an installer started by hand still asks, and No still cancels. 4 tests in
+`test_installer_silent_upgrade.py`, two failing on the old script first; the script compiles
+with ISCC (`/O-`, the Docker and the Lite variant). Proven only by the next update from the page
+to a release that carries it.
+
 **2026-12-01: workflow runs kept 7 days instead of 30** (#527, `580666484`; the owner's
 choice). After the purge the owner still saw "2500+ workflow runs": GitHub had 4,383, all but
 89 (the newest 10 of each workflow) inside the 30-day window, after a busy November: 1,900 runs
@@ -3584,14 +3598,17 @@ tree as evidence that GitHub is clear.
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and
 the cloud VM runs it (the same day, the owner: "update the VM to v1.18.82"; its first start
 migrated the shared database to `e5c1a7d9b3f2`). The owner's Docker test install on the dev
-PC runs v1.18.80 (seen 2026-11-22). Still open: todo 40's last step, an update from the page
-that finishes by itself (from v1.18.80 on; its Lite half was done on 2026-11-21 and found
-that the Update of an installed SMS Lite could never save its download, fixed in v1.18.79);
-todos 65 and 68, found by that test (65, the uninstall entry in Settings → Apps; 68, SMS
-Lite running elevated after its own Update), fixed in v1.18.79 and proven only at a real
-update from the page; todo 58's PostgreSQL 14 on the NAS (the owner stays on 14.18 for now)
-and its smaller items, each the owner's call or deferred by the owner. Nothing in this list
-waits for work that needs no decision. Closed on 2026-11-25: todos 75 to 78, 80 to 85 and 87,
+PC runs v1.18.83, updated from the page on 2026-12-01. Still open: todo 40's last step, an
+update from the page that finishes by itself. Run on 2026-12-01, it finished after one click
+on the installer's question, and the page then reported a failure; PRs 528 and 529 fix both,
+proven only at the next release's update from the page (its Lite half was done on 2026-11-21
+and found that the Update of an installed SMS Lite could never save its download, fixed in
+v1.18.79). Todos 65 and 68, found by that test (65, the uninstall entry in Settings → Apps;
+68, SMS Lite running elevated after its own Update), fixed in v1.18.79 and proven only at a
+real update from the page; todo 58's PostgreSQL 14 on the NAS (the owner stays on 14.18 for
+now) and its smaller items, each the owner's call or deferred by the owner. Todo 88 (two
+smaller things seen on 2026-12-01) needs no decision; nothing else in this list does. Closed
+on 2026-11-25: todos 75 to 78, 80 to 85 and 87,
 every point done and released in v1.18.81 or v1.18.82, all moved to part 5 of the archive
 (the earlier moves are listed at the end of this list). Moot: `viewer` and `guest` getting
 403 on the Dashboard overview, since those roles no longer exist (PR 425 turned them into "No
@@ -3988,8 +4005,26 @@ and 44 and 48 in its part 5):
       - *Todo 65 seen on this install:* the entry Settings → Apps runs is "Student Management
         System v1.18.79" with `uninsv1.18.79.exe` (the file is there), and the setup log says
         "Removed the old two-value uninstall key" for HKLM and HKCU (both gone).
-      - **Left:** an update from the page that finishes by itself (from v1.18.80 to a later
-        one).
+      - ~~**Left:** an update from the page that finishes by itself (from v1.18.80 to a later
+        one).~~ Run 2026-12-01, below.
+    - **The last step run 2026-12-01** (the owner, from Control Panel → Updates on the test
+      install, v1.18.80 to v1.18.83). Before it: Docker Desktop started by the assistant; the
+      test administrator's password was known to nobody, so the assistant reset it with the
+      bootstrap's break-glass path (`DEFAULT_ADMIN_FORCE_RESET`, run once in the container; the
+      owner's choice), and the owner set a new one at sign-in.
+      - *It finished, after one click.* The host task took the request at 11:52:23, downloaded
+        the release and checked its SHA-256 and signature. The installer then waited at its
+        upgrade question until the owner clicked Yes (about 11:53:40; PR 528 above). After
+        that, by itself: the install (`install_metadata.txt` v1.18.83 from v1.18.80 at
+        11:53:42), a backup before the update, the rebuild and the start; job `completed` at
+        11:55:24. `/health` v1.18.83, migrations at `e5c1a7d9b3f2`, the same data (1 student,
+        26 courses, 2 enrolments); the watcher started again by itself (11:55:26).
+      - *The page got it wrong:* "5 %, handed to the host task" all the way through, then
+        "Automatic update failed. Please run the installer manually" although the update had
+        succeeded (PR 529 above).
+      - **Left:** an update from the page with PRs 528 and 529, from v1.18.83 to the release
+        that carries them: no click, the timeline following the host task, and "Updated to …"
+        at the end. Found on the way: todo 88.
 
 <!-- -->
 
@@ -4048,6 +4083,18 @@ and 44 and 48 in its part 5):
       leave SMS Lite closed. Instead "runas" stays, and a helper with the user's own rights
       starts SMS Lite again once the installer has finished. **Left:** seeing it in a real
       update (a release that carries it, updated to a later one).
+
+<!-- -->
+
+88. **Smaller things seen at todo 40's last step** (2026-12-01; no decision needed, not fixed).
+    - *While an administrator's password change is pending,* the Control Panel says only
+      "Request failed with status code 403" (Updates, and its status every 5 s), not that the
+      password must be changed first. The server refuses that administrator's token on
+      purpose (`_admin_from_bearer` in `control_auth.py`), but its log then says "non-loopback
+      request without token", although the page sent one: it misled the diagnosis.
+    - *The rebuild opens a console window* on the desktop of whoever is signed in
+      ("Updating SMS Application", PowerShell 7 as administrator), and its status symbols show
+      as `?` there. Harmless, but an update from the page should not need anyone to look at it.
 
 **Open design calls from the dark-theme work of 2026-10-07** (the owner's decision; the rest of
 that entry is in part 2 of the archive):
