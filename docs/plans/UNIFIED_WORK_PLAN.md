@@ -471,17 +471,39 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.83 (unreleased)
 
-**2026-12-01: housekeeping carries on after a dropped connection** (PR 524; no decision
-needed). The purge from this PC stopped at 01:56 local after 1,821 deleted runs: GitHub closed
-one connection without an answer (`RemoteDisconnected`), and that one error ended the whole
-run. Its table then said "Left for the next run: 0" for runs, with 1,707 left. Now a request that
-gets no answer (a dropped or reset connection, a timeout) or a 502/503/504 is tried again up to
-three times, 10, 30 and 90 seconds later. Only then does the run stop and fail; the table counts
-the item it stopped on and the rest as left, and says that the run stopped there. 12 new tests
-(39 in all), each failing on the old script first. Meanwhile the first nightly run (02:03 UTC,
-500 at most) deleted 500 runs and left 1,210 runs, 1,681 artifacts, 44 caches and 25
-deployments, as designed. The purge started again at 05:11 local with the script on `main`,
-another attempt only after a dropped connection (five at most).
+**2026-12-01: `glob` 14.0.7 for GHSA-qxr8-q827-836c** (#525, `3b3f7a434`; no decision
+needed). An advisory published at 01:39 UTC that night (`glob` 13.0.5 to 14.0.5 does not apply
+its `braceExpandMax` limit to `ignore` patterns; patched in 14.0.6) failed the production
+`npm audit` of every CI run, first seen on #524, which changes no frontend file. The path:
+`@capacitor/cli` → `rimraf` 6.1.4 → `glob ^14.0.3`, locked at 14.0.3; `workbox-build` (build
+time) used the same copy. `npm update glob` leaves a package that an override covers where it
+is, so the floor went into `overrides` beside the earlier `glob` ones: `glob@^14.0.0`, and the
+`glob@^13` and `workbox-build` floors, all at `^14.0.6`. The lockfile changed only there:
+`glob` 14.0.7 (SLSA provenance from `isaacs/node-glob`) with `minimatch` 11.0.10 under
+`rimraf` and under `workbox-build`, and `path-scurry` 3.0.3 (`npm dedupe` would have moved ten
+unrelated packages too). The `frontend-dist` of its CI run equals the one of #524's run, built
+from the old lockfile: 85 of 85 files the same, `sw.js` included. Local gate: backend 2,538;
+CI: backend 2,527 passed / 57 skipped, frontend 183 files / 2,418 tests.
+
+**2026-12-01: housekeeping carries on after a dropped connection** (#524, `c46fc7b6f`; no
+decision needed). The purge from this PC stopped at 01:56 local after 1,821 deleted runs:
+GitHub closed one connection without an answer (`RemoteDisconnected`), and that one error ended
+the whole run. Its table then said "Left for the next run: 0" for runs, with 1,707 left. Now a
+request that gets no answer (a dropped or reset connection, a timeout) or a 502/503/504 is tried
+again up to three times, 10, 30 and 90 seconds later. Only then does the run stop and fail; the
+table counts the item it stopped on and the rest as left, and says that the run stopped there.
+12 new tests (39 in all), each failing on the old script first. Local gate: backend 2,538; CI
+(after #525): backend 2,527 passed / 57 skipped, frontend 183 files / 2,418 tests; its own dry
+run on GitHub found 1 run, 10 caches and 1 deployment left to delete. Meanwhile the first
+nightly run (02:03 UTC, 500 at most) deleted 500 runs and left 1,210 runs, 1,681 artifacts, 44
+caches and 25 deployments, as designed. **The purge** started again at 05:11 local with the
+script on `main` and ended at 06:43: 1,210 runs, 1,535 artifacts, 42 caches and 26
+deployments, and one run whose DELETE answered HTTP 502 although it had gone through (404
+minutes later: the case the retries now count right). In all: 3,532 runs, 1,535 artifacts, 42
+caches and 26 deployments deleted. Left: 4,344 runs (89 from before November, the kept ones),
+3,019 artifacts, 3 staging deployments. The caches stay near GitHub's 10 GB limit: they belong
+to `main` and to open pull requests, and only closed pull requests' caches are deleted (GitHub
+evicts the rest above 10 GB).
 
 **2026-11-30: one cleanup workflow that deletes, `repo-housekeeping.yml`** (the owner: "a
 workflow ... to do a comprehensive cleanup of all the github useless log files, old workflows,
@@ -3553,10 +3575,10 @@ role").
 courses taught on the selected day; no database change. The cloud VM runs it since the same
 evening (the owner: "update the VM to v1.18.83").
 
-**GitHub housekeeping (2026-11-30, under "On `main` since v1.18.83"):** merged as #523 on the
-owner's go. The backlog purge from this PC (the owner's choice) started again at 05:11 local on
-2026-12-01 after a dropped connection, which PR 524 fixes. Nothing is left for the owner; the
-purge's numbers come with the plan commit after 524.
+**GitHub housekeeping: done (2026-12-01), under "On `main` since v1.18.83".** #523 merged on
+the owner's go; the backlog purge from this PC deleted 3,532 runs, 1,535 artifacts, 42 caches
+and 26 deployments; #524 (retries) and #525 (the `glob` advisory) followed. The workflow keeps
+it tidy every night at 02:00 UTC. Nothing is left for the owner.
 
 **The cloud VM's backups and its watch (todos 55 and 54): nothing is left for the owner.** Since v1.18.71 the cloud
 VM backs up the shared database once a day, and a restore of its first backup was proven;
