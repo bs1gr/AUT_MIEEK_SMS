@@ -958,7 +958,7 @@ Bypass with `--no-verify` is blocked by CI. The gate has prevented dozens of reg
 ### 14.1 Authentication
 
 - JWT tokens (PyJWT 2.13.0); configurable algorithm
-- Password hashing: `passlib[bcrypt]`
+- Password hashing: `bcrypt`
 - Login rate limiting: configurable per-IP via slowapi
 - Session expiry: configurable `ACCESS_TOKEN_EXPIRE_MINUTES`
 - CSRF protection via SameSite cookie policy

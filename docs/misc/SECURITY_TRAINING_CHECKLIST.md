@@ -112,7 +112,7 @@
 **Required Knowledge:**
 - [ ] OWASP Top 10
 - [ ] Secure coding practices
-- [ ] How to use security libraries (passlib, cryptography)
+- [ ] How to use security libraries (bcrypt, cryptography)
 - [ ] Path validation techniques
 - [ ] SQL injection prevention
 - [ ] XSS prevention

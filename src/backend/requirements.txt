@@ -20,7 +20,7 @@ httpx==0.29.0
 requests==2.34.2
 slowapi==0.1.10
 fastapi-csrf-protect==1.0.7
-passlib[bcrypt]==1.7.4  # legacy-only: verifies PBKDF2-SHA256 hashes; remove after all rows migrate to bcrypt
+bcrypt==5.0.0  # password hashes (security/password_hash.py); old PBKDF2 rows are checked with hashlib
 PyJWT==2.15.1  # Security fixes: CVE-2024-33663/33664/33665/33666 and 2026 JWT-algorithm-confusion CVEs
 docker==7.2.0
 prometheus-client==0.26.0
