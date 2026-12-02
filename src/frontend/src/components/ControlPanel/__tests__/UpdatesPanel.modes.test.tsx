@@ -164,6 +164,29 @@ describe('UpdatesPanel messages while updating', () => {
     expect(await screen.findByText('updateLiteRestarting')).toBeInTheDocument();
   });
 
+  // The owner's screenshot of the Docker test install's update to v1.18.85 (2026-12-02): "Updated to
+  // 1.18.85" above a card that still said Current Version v1.18.83, with the Update button on,
+  // because the check made before the update was never repeated.
+  it('a finished Docker update checks again, so the card shows the new version', async () => {
+    const user = await openWith(check({ deployment_mode: 'docker', update_method: 'host_task', host_updater_ready: true }));
+    expect(screen.getByText('1.18.56')).toBeInTheDocument();
+    mockedAxios.post.mockResolvedValue(started);
+    mockedAxios.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/maintenance/updates/check'
+          ? { data: check({ deployment_mode: 'docker', update_method: 'host_task', host_updater_ready: true, current_version: '1.18.57', update_available: false }) }
+          : job({ status: 'completed', phase: 'completed', progress_percent: 100, target_version: '1.18.57', message: 'Updated to 1.18.57.' }),
+      ),
+    );
+    await user.click(screen.getByTestId('update-now'));
+
+    expect((await screen.findAllByText('Updated to 1.18.57.')).length).toBeGreaterThan(0);
+    await waitFor(() => expect(screen.queryByText('1.18.56')).not.toBeInTheDocument());
+    expect(screen.getAllByText('1.18.57').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('update-now')).toBeDisabled();
+    expect(mockedAxios.get.mock.calls.filter(([url]) => url === '/maintenance/updates/check')).toHaveLength(2);
+  });
+
   it('a failed check keeps the check title', async () => {
     mockedAxios.get.mockRejectedValue(new Error('Network Error'));
     const user = userEvent.setup();

@@ -6,8 +6,24 @@
 owner, the same day: "Release, then VM to 85"). It carries everything under "In v1.18.85" below:
 the change-password form says why the server refuses (todo 89, #537) and `passlib` removed, old
 PBKDF2 hashes checked with `hashlib`, `bcrypt` pinned (#538). **No database change:** v1.18.84
-and v1.18.85 work on the same database. **Next, as the owner chose:** the Docker test install's
-update from its page, then the cloud VM (still v1.18.83) straight to v1.18.85.
+and v1.18.85 work on the same database. **Both updates the owner chose are done** (below): the
+Docker test install from its page, and the cloud VM straight from v1.18.83.
+
+- **The Docker test install, v1.18.83 → v1.18.85 from Control Panel → Updates** (14:34 local;
+  the owner pressed Update: the admin's password is the owner's own). **No click and no UAC
+  prompt** (#528): the installer ran 14:34:07 to 14:34:41 without its upgrade question (on
+  2026-12-01 it waited until the owner clicked "Ναι"), made `pre_upgrade_2026-12-02_143425` and
+  a database backup, the rebuild followed and the app answered as v1.18.85 at 14:36:10; the
+  watcher logged "Updated to 1.18.85" and restarted itself; the data the same (1 student, 26
+  courses, 2 enrolments); the page said "Updated to 1.18.85". **Still to prove on the next
+  update:** the rebuild's console window was visible, because the watcher running was v1.18.83's
+  code loaded on 1 December (the installed `update-watcher.ps1` is v1.18.85's, with the hidden
+  rebuild of #531), and the timeline stayed at 5 % for the same reason (#529). Found: the card's
+  stale version (under "On `main` since v1.18.85").
+- **The cloud VM on the `v1.18.85` tag** (`50d1ef470`; 12:36 to 12:40 UTC, on the owner's
+  "Release, then VM to 85"): built in 179 s, healthy 205 s after; no migration, so no
+  pre-migration backup; `/health` v1.18.85 on PostgreSQL. Script
+  `D:\tmp\sms-tools\vm_update_1_18_85.sh`.
 
 - **Smoke test before the release** (on the code of #538, VERSION v1.18.85; scripts in
   `D:\tmp\sms-tools\smoke85`; old = the released v1.18.84 Lite): the released Lite → the new
@@ -535,7 +551,15 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.85 (unreleased)
 
-Nothing yet.
+**2026-12-02: the Updates page asks again after a Docker update** (found by the owner's
+screenshot of the test install's update to v1.18.85; the owner: "Fix it now"). The page said
+"Updated to 1.18.85" above a card that still showed Current Version v1.18.83 and the green Update
+button: the check made before the update was never repeated, so it stayed until "Check for
+Updates" was pressed (the "update available" mark in the browser too). When a Docker update is
+done the page now runs the check again against the new server. SMS Lite is left as it was: it is
+closing for its installer at that point. Test (`UpdatesPanel.modes.test.tsx`): a finished Docker
+update shows the new version and turns the Update button off; it failed on the old code (the old
+version stayed on the card).
 
 ### In v1.18.85
 
@@ -3825,10 +3849,10 @@ tree as evidence that GitHub is clear.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
 on 2026-12-02 (under "In v1.18.85"). The owner, the same day ("continue with all
-5", then three answers): passlib removed (done, same section); release v1.18.85 (done); then the
-Docker test install's update from the page (todo 40's proof, v1.18.83 to v1.18.85, driven by the
-assistant, the owner accepting the UAC prompt); then the cloud VM straight to v1.18.85 (no
-v1.18.84 step). Still the owner's own: the new SMTP key in the home app (Control Panel → Email).
+5", then three answers): passlib removed (done, same section); release v1.18.85 (done); the
+Docker test install's update from the page (done, no click; the hidden rebuild and the timeline
+are proved only by the next update); the cloud VM on v1.18.85 (done). Still the owner's own: the
+new SMTP key in the home app (Control Panel → Email).
 The paragraph that follows is the state of 2026-11-25, kept as it was.
 
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and

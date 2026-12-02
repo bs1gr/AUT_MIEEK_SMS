@@ -107,6 +107,8 @@ export const UpdatesPanel: React.FC = () => {
   const [releaseChannel, setReleaseChannel] = useState<'stable' | 'preview'>('stable');
   const updaterPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pollStartedAtRef = useRef<number>(0);
+  // Set below, once checkForUpdates exists: the poller asks again when a Docker update is done.
+  const recheckAfterUpdateRef = useRef<(() => void) | null>(null);
 
   const groupedPhaseHistory = useMemo(() => {
     if (!updaterStatus?.phase_history?.length) {
@@ -223,6 +225,10 @@ export const UpdatesPanel: React.FC = () => {
               ? known('updateDockerCompleted', { version: status.target_version ?? '' }) ?? status.message ?? ''
               : status.message || (t('updateInstallStarted') || 'Installer launched successfully.'),
       );
+      // The card still holds the check made before the update (its old current version and the
+      // Update button): the server answering now is the new one, so ask it again. SMS Lite is
+      // closing for its installer at this point, so there is nobody to ask there.
+      if (mode === 'docker') recheckAfterUpdateRef.current?.();
     } else if (status.status === 'failed' || status.status === 'not_found') {
       stopUpdaterPolling();
       setInstalling(false);
@@ -278,6 +284,10 @@ export const UpdatesPanel: React.FC = () => {
       setLoading(false);
     }
   }, [formatTime, t]);
+
+  useEffect(() => {
+    recheckAfterUpdateRef.current = () => { void checkForUpdates(releaseChannel); };
+  }, [checkForUpdates, releaseChannel]);
 
   const deploymentMode = updateInfo?.deployment_mode;
 
