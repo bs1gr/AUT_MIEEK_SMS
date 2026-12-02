@@ -510,7 +510,24 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.84 (unreleased)
 
-Nothing yet.
+**2026-12-02: the change-password form says why the server refuses** (todo 89; the owner's bare
+"continue"; no decision needed). Control Panel → Maintenance → User Accounts → "Change Your
+Password" showed "Request failed with status code 400" for every refusal: it read `detail` or
+`message` of the answer, and the server puts its reason in `error.message`. Since this change:
+- a wrong current password says so in the page's language ("The current password is wrong" /
+  "Ο τρέχων κωδικός είναι λάθος"), found by the error code `AUTH_INVALID_CREDENTIALS`, not by
+  the English text; any other refusal shows the server's own reason (`getErrorMessage`);
+- a publicly known default password (`AdminPassword123!` and the rest of
+  `security/default_passwords.py`, any letter case), which meets all six requirements, is named
+  under the form and the button stays off; nothing is sent;
+- the current password typed again as the new one is named the same way.
+The form's copy of the list is in `utils/passwordPolicy.ts`;
+`test_published_default_passwords_frontend.py` fails when the two lists differ, and
+`test_password_change_enforcement.py` now pins the shape of the wrong-password answer that the
+form reads. The new tests failed on the old code (14, among them the bare status-code toast).
+Admin create and reset do not refuse the published passwords on the server, so their forms were
+left as they are. Checked in a browser on a scratch server from the branch, in Greek and
+English: 20 checks, all passed (`D:\tmp\sms-tools\smoke89_form.mjs`).
 
 ### In v1.18.84
 
@@ -3761,8 +3778,9 @@ tree as evidence that GitHub is clear.
 owner: the cloud VM's update to v1.18.84 (a word of its own; no migration), the new SMTP key in
 the home app (Control Panel → Email), and `passlib` (kept at 1.7.4). Now possible, and only by
 the owner: todo 40's first remaining update from the page, the Docker test install from v1.18.83
-to v1.18.84 (no click expected; "Updated to v1.18.84" at the end). Open with no decision needed:
-todo 89 (below). The paragraph that follows is the state of 2026-11-25, kept as it was.
+to v1.18.84 (no click expected; "Updated to v1.18.84" at the end). Todo 89 was fixed on
+2026-12-02 (under "On `main` since v1.18.84"); nothing is open that needs no decision. The
+paragraph that follows is the state of 2026-11-25, kept as it was.
 
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and
 the cloud VM runs it (the same day, the owner: "update the VM to v1.18.82"; its first start
@@ -4279,9 +4297,9 @@ and 44 and 48 in its part 5):
 
 <!-- -->
 
-89. **The change-password form hides the server's reason** (seen 2026-12-01 at todo 40's last
-    step, when the owner's two tries failed; read in the code on 2026-12-02; no decision needed,
-    not fixed).
+89. ~~**The change-password form hides the server's reason** (seen 2026-12-01 at todo 40's last
+    step, when the owner's two tries failed; read in the code on 2026-12-02; no decision needed).~~
+    **Fixed 2026-12-02** (under "On `main` since v1.18.84"): both points below.
     - `AdminUsersPanel.tsx` (Control Panel → Maintenance → User Accounts → "Change Your
       Password") reads `detail` or `message` of the answer, but the server puts its reason in
       `error.message` (`error_handlers.py`). So a wrong current password, or a new password the

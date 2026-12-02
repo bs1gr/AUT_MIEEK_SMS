@@ -99,6 +99,74 @@ describe('User Accounts: the own password', () => {
     expect(adminUsersAPI.changeOwnPassword).not.toHaveBeenCalled();
   });
 
+  // Todo 89: the server refuses these with 400s whose reason the form used to drop ("Request
+  // failed with status code 400"). Two of them the form can see before sending.
+  const fillIn = async (current: string, next: string) => {
+    const user = userEvent.setup();
+    await user.type(field('currentPassword'), current);
+    await user.type(field('newPassword'), next);
+    await user.type(field('confirmPassword'), next);
+    return user;
+  };
+
+  it('does not send a publicly known password, and says why', async () => {
+    signIn('admin');
+    render(<AdminUsersPanel onToast={vi.fn()} />);
+
+    // Meets all six requirements; the server refuses it as published in the repository.
+    await fillIn('Old#Passw0rd', 'AdminPassword123!');
+
+    expect(screen.getByRole('button', { name: /changeOwnPasswordButton/ })).toBeDisabled();
+    expect(screen.getByTestId('own-password-published')).toHaveTextContent('changeOwnPasswordPubliclyKnown');
+    expect(adminUsersAPI.changeOwnPassword).not.toHaveBeenCalled();
+  });
+
+  it('does not send the current password as the new one, and says why', async () => {
+    signIn('teacher');
+    render(<AdminUsersPanel onToast={vi.fn()} />);
+
+    await fillIn('Same#Passw0rd', 'Same#Passw0rd');
+
+    expect(screen.getByRole('button', { name: /changeOwnPasswordButton/ })).toBeDisabled();
+    expect(screen.getByTestId('own-password-same')).toHaveTextContent('changeOwnPasswordSameAsCurrent');
+  });
+
+  it('says in the page language that the current password is wrong', async () => {
+    signIn('teacher');
+    const onToast = vi.fn();
+    vi.mocked(adminUsersAPI.changeOwnPassword).mockRejectedValue({
+      message: 'Request failed with status code 400',
+      response: {
+        status: 400,
+        data: { success: false, error: { code: 'HTTP_400', message: 'Current password is incorrect', details: { error_code: 'AUTH_INVALID_CREDENTIALS' } } },
+      },
+    });
+    render(<AdminUsersPanel onToast={onToast} />);
+
+    const user = await fillIn('Wrong#Passw0rd', 'New#Passw0rd');
+    await user.click(screen.getByRole('button', { name: /changeOwnPasswordButton/ }));
+
+    await waitFor(() => expect(onToast).toHaveBeenCalledWith({ message: 'changeOwnPasswordWrongCurrent', type: 'error' }));
+  });
+
+  it('shows any other reason the server gives', async () => {
+    signIn('teacher');
+    const onToast = vi.fn();
+    vi.mocked(adminUsersAPI.changeOwnPassword).mockRejectedValue({
+      message: 'Request failed with status code 400',
+      response: {
+        status: 400,
+        data: { success: false, error: { code: 'HTTP_400', message: 'Some other reason', details: { error_code: 'VALIDATION_FAILED' } } },
+      },
+    });
+    render(<AdminUsersPanel onToast={onToast} />);
+
+    const user = await fillIn('Old#Passw0rd', 'New#Passw0rd');
+    await user.click(screen.getByRole('button', { name: /changeOwnPasswordButton/ }));
+
+    await waitFor(() => expect(onToast).toHaveBeenCalledWith({ message: 'Some other reason', type: 'error' }));
+  });
+
   it('still shows an administrator the form above the accounts', async () => {
     signIn('admin');
 

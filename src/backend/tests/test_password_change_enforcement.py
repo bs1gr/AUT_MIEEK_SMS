@@ -105,6 +105,24 @@ def test_published_default_cannot_be_chosen_as_new_password(strict_client: TestC
     assert "publicly known" in r.text
 
 
+def test_wrong_current_password_answer_has_the_shape_the_form_reads(strict_client: TestClient):
+    """The form "Change Your Password" (AdminUsersPanel) names a wrong current password by
+    error.details.error_code and shows any other reason from error.message (todo 89)."""
+    _register_user(strict_client, "wrong@example.com", "Initial-Pass1!", role="admin")
+    token = _login(strict_client, "wrong@example.com", "Initial-Pass1!")
+
+    r = strict_client.post(
+        "/api/v1/auth/change-password",
+        json={"current_password": "Not-The-Pass1!", "new_password": NEW_PASSWORD},
+        headers=_auth(token),
+    )
+
+    assert r.status_code == 400, r.text
+    error = r.json()["error"]
+    assert error["details"]["error_code"] == "AUTH_INVALID_CREDENTIALS"
+    assert error["message"] == "Current password is incorrect"
+
+
 def test_ordinary_login_is_not_flagged(strict_client: TestClient):
     _register_user(strict_client, "normal@example.com", "Initial-Pass1!", role="admin")
     token = _login(strict_client, "normal@example.com", "Initial-Pass1!")
