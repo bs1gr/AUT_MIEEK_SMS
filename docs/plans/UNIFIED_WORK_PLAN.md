@@ -79,8 +79,8 @@ VM still runs v1.18.83:** its update waits for the owner's word.
   `versionCode 118084`, signer `686fb6ed…d2ea` as before. The release text is identical to
   `.github/RELEASE_NOTES_v1.18.84.md`; it is the latest release.
 - **Mail:** the owner changed the Brevo SMTP key on 2026-12-01 and saved it on the cloud VM
-  (Control Panel → Email, 22:52 local; the test mail arrived). The home app still holds the old
-  key until the owner saves the new one there.
+  (Control Panel → Email, 22:52 local; the test mail arrived). The home app has it too (the
+  owner, 2026-12-02: saved there earlier).
 
 **Before that: v1.18.83 released 2026-11-28** (tag on `7f548ee89`, run by the assistant; the
 owner: "release v1.18.83"). It carries PRs 510 and 511, under "In v1.18.83" below: the
@@ -552,14 +552,16 @@ word (moved 2026-11-20, todo 57).
 ### On `main` since v1.18.85 (unreleased)
 
 **2026-12-02: the Updates page asks again after a Docker update** (found by the owner's
-screenshot of the test install's update to v1.18.85; the owner: "Fix it now"). The page said
+screenshot of the test install's update to v1.18.85; the owner: "Fix it now"; #539,
+`17b1786d9`). The page said
 "Updated to 1.18.85" above a card that still showed Current Version v1.18.83 and the green Update
 button: the check made before the update was never repeated, so it stayed until "Check for
 Updates" was pressed (the "update available" mark in the browser too). When a Docker update is
 done the page now runs the check again against the new server. SMS Lite is left as it was: it is
 closing for its installer at that point. Test (`UpdatesPanel.modes.test.tsx`): a finished Docker
 update shows the new version and turns the Update button off; it failed on the old code (the old
-version stayed on the card).
+version stayed on the card). Gate: backend 2,599 passed; CI on `17b1786d9`: backend 2,586
+passed / 59 skipped, frontend 184 files / 2,438 tests; E2E green (77 on the branch).
 
 ### In v1.18.85
 
@@ -3851,8 +3853,9 @@ tree as evidence that GitHub is clear.
 on 2026-12-02 (under "In v1.18.85"). The owner, the same day ("continue with all
 5", then three answers): passlib removed (done, same section); release v1.18.85 (done); the
 Docker test install's update from the page (done, no click; the hidden rebuild and the timeline
-are proved only by the next update); the cloud VM on v1.18.85 (done). Still the owner's own: the
-new SMTP key in the home app (Control Panel → Email).
+are proved only by the next update); the cloud VM on v1.18.85 (done); the new SMTP key in the
+home app (done: the owner said on 2026-12-02 it was saved there earlier). Since then, #539 (the
+Updates card after an update) is on `main`, unreleased; a release needs the owner's yes.
 The paragraph that follows is the state of 2026-11-25, kept as it was.
 
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and
