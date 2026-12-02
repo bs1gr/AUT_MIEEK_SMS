@@ -92,7 +92,7 @@
     # Quick validation without modifying anything
 
 .NOTES
-Version: 1.18.84
+Version: 1.18.85
     Created: 2025-12-04
     Updated: 2026-06-18
 

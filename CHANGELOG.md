@@ -60,6 +60,19 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.85] - 2026-12-02
+
+### Bug Fixes
+- **frontend**: change-password form says why the server refuses (todo 89) (#537)
+
+### Documentation
+- **plan**: #537 merged - todo 89 hash and CI counts
+- **plan**: v1.18.84 released and verified; todo 89
+
+### Chores
+- **deps**: remove passlib; check old PBKDF2 hashes with hashlib (#538)
+
 ## [1.18.84] - 2026-12-02
 
 ### Bug Fixes
@@ -5276,6 +5289,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
