@@ -9,10 +9,20 @@ from backend.models import RefreshToken, User
 from backend.scripts.admin.bootstrap import ensure_default_admin_account
 from backend.security.password_hash import verify_password
 
+
 def _pbkdf2_hash(password: str) -> str:
-    """Create a legacy PBKDF2-SHA256 fixture hash without importing passlib in tests."""
-    from passlib.context import CryptContext  # noqa: PLC0415 — lazily imported for legacy fixtures only
-    return CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto").hash(password)
+    """A legacy PBKDF2-SHA256 hash in passlib's format, as old rows hold it (passlib was removed
+    on 2026-12-02; test_password_rehash.py checks real passlib-made hashes)."""
+    import base64  # noqa: PLC0415
+    import hashlib  # noqa: PLC0415
+    import os  # noqa: PLC0415
+
+    def ab64(raw: bytes) -> str:
+        return base64.b64encode(raw).decode().rstrip("=").replace("+", ".")
+
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 29000, 32)
+    return f"$pbkdf2-sha256$29000${ab64(salt)}${ab64(digest)}"
 
 
 def _make_settings(**overrides):

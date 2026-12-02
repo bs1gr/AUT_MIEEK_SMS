@@ -73,12 +73,7 @@ a = Analysis(
         'alembic.migration',
         'alembic.operations',
         # Authentication
-        'passlib',
-        'passlib.context',
-        'passlib.handlers',
-        'passlib.handlers.bcrypt',
-        'passlib.handlers.pbkdf2',
-        'passlib.handlers.argon2',
+        'bcrypt',
         'jwt',
         'jwt.exceptions',
         # Web Framework

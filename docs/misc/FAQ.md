@@ -531,7 +531,7 @@ For higher capacity:
 Authentication:
   ✓ Username/password login required
   ✓ JWT token-based sessions
-  ✓ Password hashing (passlib)
+  ✓ Password hashing (bcrypt)
   ✓ Session timeout (auto-logout)
 
 Authorization:

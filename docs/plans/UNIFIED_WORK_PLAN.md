@@ -510,6 +510,24 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.84 (unreleased)
 
+**2026-12-02: `passlib` removed** (the owner, asked the same day: "Drop passlib"; it had been
+kept at 1.7.4 since 2026-11-30 because 1.9.5 came from a new maintainer). The app used it only to
+check old PBKDF2-SHA256 password hashes; new hashes have been bcrypt for a long time and an old
+one is replaced at the next sign-in. `security/password_hash.py` now checks those hashes with
+`hashlib` (passlib's format: `$pbkdf2-sha256$<rounds>$<salt>$<checksum>`, its "ab64" base64),
+comparing in constant time. **`bcrypt` is now pinned in `requirements.txt` (5.0.0, the version
+installed):** the module imports it, and until now it came only as passlib's `[bcrypt]` extra,
+so dropping passlib alone would have left new installs without it. Both Lite specs list
+`bcrypt` instead of passlib's modules. Tests: five hashes made by passlib 1.7.4 on 2026-12-02
+(default and other rounds and salt sizes, a Greek password, the old `CryptContext` call) verify,
+wrong ones and eight broken hashes do not; a check loads the module with passlib blocked (fails
+on the old code: "No module named 'passlib.context'"); a check that `requirements.txt` pins
+`bcrypt` and not passlib. A scratch server from the branch with passlib unimportable: an admin
+whose row held a passlib hash signed in (200; a wrong password 400), the row became bcrypt, and
+signed in again (`D:\tmp\sms-tools\smoke_passlib.ps1`). Old documents that named passlib now
+name bcrypt (two presentations, the FAQ, the security checklist; the v1.12.8 report left as it
+was). The Dependabot ignore for passlib no longer matters.
+
 **2026-12-02: the change-password form says why the server refuses** (todo 89, #537,
 `f99609eec`; the owner's bare "continue"; no decision needed). Control Panel → Maintenance → User Accounts → "Change Your
 Password" showed "Request failed with status code 400" for every refusal: it read `detail` or
@@ -775,7 +793,7 @@ PyPI name's first release in six years, 1.9.5 (2026-11-23), comes from another r
 (`notypecheck/passlib`). The app keeps `passlib` only to check old PBKDF2 password hashes, so a
 week-old change of hands is not taken unasked: `@dependabot ignore passlib` on #513. Undo:
 `@dependabot unignore passlib` (owner's call). The owner, the same day: "keep passlib at 1.7.4
-and later we decide".
+and later we decide". **Decided 2026-12-02: passlib removed** (under "On `main` since v1.18.84").
 
 **2026-11-30: seven transitive `@babel/*` packages to 7.29.16** (found by the pre-flight; no
 decision needed). Dependabot's npm run of that morning failed on each of them (`unknown_error`):
@@ -3776,13 +3794,13 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
-**Open work as of 2026-12-02.** v1.18.84 is released (the top of this plan). Waiting for the
-owner: the cloud VM's update to v1.18.84 (a word of its own; no migration), the new SMTP key in
-the home app (Control Panel → Email), and `passlib` (kept at 1.7.4). Now possible, and only by
-the owner: todo 40's first remaining update from the page, the Docker test install from v1.18.83
-to v1.18.84 (no click expected; "Updated to v1.18.84" at the end). Todo 89 was fixed on
-2026-12-02 (under "On `main` since v1.18.84"); nothing is open that needs no decision. The
-paragraph that follows is the state of 2026-11-25, kept as it was.
+**Open work as of 2026-12-02.** v1.18.84 is released (the top of this plan). Todo 89 was fixed
+on 2026-12-02 (under "On `main` since v1.18.84"). The owner, the same day ("continue with all
+5", then three answers): passlib removed (done, same section); release v1.18.85 next; then the
+Docker test install's update from the page (todo 40's proof, v1.18.83 to v1.18.85, driven by the
+assistant, the owner accepting the UAC prompt); then the cloud VM straight to v1.18.85 (no
+v1.18.84 step). Still the owner's own: the new SMTP key in the home app (Control Panel → Email).
+The paragraph that follows is the state of 2026-11-25, kept as it was.
 
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and
 the cloud VM runs it (the same day, the owner: "update the VM to v1.18.82"; its first start

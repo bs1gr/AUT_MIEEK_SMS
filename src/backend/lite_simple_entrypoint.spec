@@ -7,9 +7,6 @@ Listens on http://0.0.0.0:8000
 from PyInstaller.utils.hooks import collect_submodules, collect_data_files, collect_all
 import os
 
-# Collect passlib submodules (handlers, etc.) — without its test-suite package.
-passlib_hiddenimports = [m for m in collect_submodules('passlib') if not m.startswith('passlib.tests')]
-
 # pydantic_core is a separate compiled (Rust) extension package from pydantic.
 # pyinstaller-hooks-contrib's hook-pydantic.py only covers the pure-Python
 # `pydantic` package's submodules — it does not ship a hook-pydantic_core.py,
@@ -64,9 +61,7 @@ a = Analysis(
         'pydantic_settings',
         # pydantic imports it lazily (EmailStr); lite_db validates the installer's admin email with it
         'email_validator',
-        'passlib',
-        'passlib.context',
-        'passlib.handlers.pbkdf2',
+        'bcrypt',
         'jwt',
         'requests',
         # Service layer
@@ -144,7 +139,7 @@ a = Analysis(
         'slowapi',
         # Scheduler
         'apscheduler',
-    ] + collect_submodules('backend') + passlib_hiddenimports + pydantic_core_hiddenimports,
+    ] + collect_submodules('backend') + pydantic_core_hiddenimports,
     hookspath=['backend/pyinstaller_hooks'],  # Use custom hooks to override problematic ones
     hooksconfig={},
     runtime_hooks=[],
