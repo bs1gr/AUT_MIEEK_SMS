@@ -1,8 +1,47 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.83
-**Last Updated**: December 1, 2026
-**Status**: ✅ **v1.18.83 released 2026-11-28** (tag on `7f548ee89`, run by the assistant; the
+**Current Version**: 1.18.84
+**Last Updated**: December 2, 2026
+**Status**: ✅ **v1.18.84 released 2026-12-02** (tag on `e7bc71630`, run by the assistant; the
+owner: "proceed with release", then "continue unattended until finish all"). It carries
+everything under "In v1.18.84" below: SMS Lite's second start and port rules (#532), Add Course
+saving without the year box (#533, found by this release's smoke test), the update from the page
+running without a click and ending right (#528 to #531), and the dependency and security updates
+of 30 November and 1 December (`cross-spawn`, `glob`, `minimatch`, `tar`, the npm and pip
+groups). **No database change:** v1.18.83 and v1.18.84 work on the same database. **The cloud
+VM still runs v1.18.83:** its update waits for the owner's word.
+
+- **Smoke test before the release** (on `e1e4b0f00`, the code of #533; scripts in
+  `D:\tmp\sms-tools\smoke84`; old = the released v1.18.83 Lite): the released Lite → the new
+  build on one profile → v1.18.83 again, 17 + 15 + 6 checks, all passed; the pending-password
+  notice, its 403 by name, the update check and a Greek PDF report (3 + 11 + 8); the add and
+  edit forms of students and courses in English and Greek, against v1.18.83 (that comparison
+  found #533: v1.18.83 cannot add a course without an edited year); every page as a teacher (14)
+  and as an administrator (17), in both languages, clean; the Attendance courses of the day, 8 +
+  8; SMS Lite started twice, after a Logout, over a hung copy, against another program (Retry,
+  Cancel), next to a UDP program, over v1.18.83 (replaced in 37 s) and the Control Panel's
+  restart. #536 (`tar`) and the two `minimatch` bumps came after it and change only build
+  tooling packages in the lockfile.
+- **Before the tag:** the first `RELEASE_READY` run (22:37 local) hung: Dependabot auto-merged
+  the two `minimatch` pull requests 1 and 4 minutes after it started, its gate said "Remote
+  branch is ahead or diverged" and waited; it was stopped by hand before any bump. #536 went
+  in first, then the second run (00:02 to 01:24, never under 5.7 GB free, Docker Desktop
+  stopped): backend 2,580 passed, 46 skipped, 0 failed; the frontend suite passed; release
+  commit `0d0dc2332`; the local test installer 90,670,504 bytes, signed, never uploaded. The
+  hand-written notes commit `e7bc71630` passed `COMMIT_READY -Quick` in a clone;
+  `DOCKER_BUILD_CHECK.ps1 -Version 1.18.84` on it: amd64 and arm64 in 6.1 min; CI/CD (backend
+  2,567 passed / 59 skipped, frontend 184 files / 2,424 tests) and E2E green on the same commit.
+- **Verified on the published assets:** `SMS_Installer_1.18.84.exe` 88,030,672 bytes, SHA-256
+  `6bb0708a…5f74` = GitHub's digest, Authenticode Valid, CN=AUT MIEEK, thumbprint
+  `2693C1B1…075D`, timestamped by DigiCert, file version v1.18.84, not the local build;
+  `SMS_Android_1.18.84.apk` 4,685,264 bytes, SHA-256 `f05339f0…1897` = GitHub's digest,
+  `versionCode 118084`, signer `686fb6ed…d2ea` as before. The release text is identical to
+  `.github/RELEASE_NOTES_v1.18.84.md`; it is the latest release.
+- **Mail:** the owner changed the Brevo SMTP key on 2026-12-01 and saved it on the cloud VM
+  (Control Panel → Email, 22:52 local; the test mail arrived). The home app still holds the old
+  key until the owner saves the new one there.
+
+**Before that: v1.18.83 released 2026-11-28** (tag on `7f548ee89`, run by the assistant; the
 owner: "release v1.18.83"). It carries PRs 510 and 511, under "In v1.18.83" below: the
 Attendance page lists only the courses taught on the selected day (511), and `pypdf` held below
 7.2 for the report PDF tests (510). **No database change:** v1.18.82 and v1.18.83 work on the same
@@ -469,9 +508,13 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.83 (unreleased)
+### On `main` since v1.18.84 (unreleased)
 
-**2026-12-01: `tar` 8.0.4 for GHSA-25mm-r35j-6hgm** (Dependabot alert 314; the owner opened the
+Nothing yet.
+
+### In v1.18.84
+
+**2026-12-01: `tar` 8.0.4 for GHSA-25mm-r35j-6hgm** (#536, `84314b54d`; Dependabot alert 314; the owner opened the
 security page; no decision needed). Published 19:27 UTC, high: `node-tar` from 7.5.22 up to, not
 including, 8.0.0 never finishes a synchronous stream extraction (`UnpackSync` without the `file`
 option) after one failing entry, so a hostile or damaged archive hangs whoever waits for it.
@@ -3714,6 +3757,13 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-02.** v1.18.84 is released (the top of this plan). Waiting for the
+owner: the cloud VM's update to v1.18.84 (a word of its own; no migration), the new SMTP key in
+the home app (Control Panel → Email), and `passlib` (kept at 1.7.4). Now possible, and only by
+the owner: todo 40's first remaining update from the page, the Docker test install from v1.18.83
+to v1.18.84 (no click expected; "Updated to v1.18.84" at the end). Open with no decision needed:
+todo 89 (below). The paragraph that follows is the state of 2026-11-25, kept as it was.
+
 **Open work as of 2026-11-25.** v1.18.82 is released (2026-11-25, the top of this plan) and
 the cloud VM runs it (the same day, the owner: "update the VM to v1.18.82"; its first start
 migrated the shared database to `e5c1a7d9b3f2`). The owner's Docker test install on the dev
@@ -4150,7 +4200,9 @@ and 44 and 48 in its part 5):
         and #529: no click, and "Updated to …" at the end (the timeline still stays at 5 %
         until the app restarts, because v1.18.83's server answers it). Second, from that
         release to a later one: the timeline follows the host task, and the rebuild runs without
-        a window (#531). Found on the way: todo 88.
+        a window (#531). Found on the way: todo 88. **v1.18.84 carries #528 to #531 (released
+        2026-12-02): the first of the two updates can be run now** (the owner, from Control
+        Panel → Updates on the test install).
 
 <!-- -->
 
@@ -4224,6 +4276,21 @@ and 44 and 48 in its part 5):
       as `?` there. Harmless, but an update from the page should not need anyone to look at
       it.~~ **Fixed 2026-12-01** (#531; hidden, so the symbols show nowhere). Proven only by
       the second update from the page that carries it (todo 40).
+
+<!-- -->
+
+89. **The change-password form hides the server's reason** (seen 2026-12-01 at todo 40's last
+    step, when the owner's two tries failed; read in the code on 2026-12-02; no decision needed,
+    not fixed).
+    - `AdminUsersPanel.tsx` (Control Panel → Maintenance → User Accounts → "Change Your
+      Password") reads `detail` or `message` of the answer, but the server puts its reason in
+      `error.message` (`error_handlers.py`). So a wrong current password, or a new password the
+      server refuses, shows only "Request failed with status code 400". `getErrorMessage` in
+      `utils/errorMessage.ts` already reads that shape.
+    - The form's own rules (`utils/passwordPolicy.ts`) accept the published default passwords
+      (`AdminPassword123!` and the like), which the server then refuses
+      (`is_published_default_password` in `routers_auth.py`): the form should say so before
+      sending.
 
 **Open design calls from the dark-theme work of 2026-10-07** (the owner's decision; the rest of
 that entry is in part 2 of the archive):
