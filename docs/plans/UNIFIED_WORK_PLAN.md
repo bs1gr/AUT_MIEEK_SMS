@@ -510,8 +510,8 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.84 (unreleased)
 
-**2026-12-02: the change-password form says why the server refuses** (todo 89; the owner's bare
-"continue"; no decision needed). Control Panel → Maintenance → User Accounts → "Change Your
+**2026-12-02: the change-password form says why the server refuses** (todo 89, #537,
+`f99609eec`; the owner's bare "continue"; no decision needed). Control Panel → Maintenance → User Accounts → "Change Your
 Password" showed "Request failed with status code 400" for every refusal: it read `detail` or
 `message` of the answer, and the server puts its reason in `error.message`. Since this change:
 - a wrong current password says so in the page's language ("The current password is wrong" /
@@ -527,7 +527,9 @@ The form's copy of the list is in `utils/passwordPolicy.ts`;
 form reads. The new tests failed on the old code (14, among them the bare status-code toast).
 Admin create and reset do not refuse the published passwords on the server, so their forms were
 left as they are. Checked in a browser on a scratch server from the branch, in Greek and
-English: 20 checks, all passed (`D:\tmp\sms-tools\smoke89_form.mjs`).
+English: 20 checks, all passed (`D:\tmp\sms-tools\smoke89_form.mjs`). Gate: backend 2,582
+passed; CI on `f99609eec`: backend 2,569 passed / 59 skipped, frontend 184 files / 2,437 tests,
+E2E green (77 on the branch).
 
 ### In v1.18.84
 
