@@ -19,7 +19,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { adminUsersAPI } from '@/api/api';
 import type { AccountRole, CreateUserPayload, UpdateUserPayload, UserAccount, UserRole } from '@/types';
 import type { ToastState } from '@/features/operations/components/DevToolsPanel';
-import { unmetPasswordRequirements, type PasswordRequirementKey } from '@/utils/passwordPolicy';
+import { isPublishedDefaultPassword, unmetPasswordRequirements, type PasswordRequirementKey } from '@/utils/passwordPolicy';
+import { getApiErrorCode, getErrorMessage } from '@/utils/errorMessage';
 
 interface AdminUsersPanelProps {
   onToast: (toast: ToastState) => void;
@@ -170,6 +171,9 @@ const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
   const passwordStrength = newPassword ? 6 - ownUnmet.length : 0;
   const describeUnmet = (unmet: PasswordRequirementKey[]) =>
     `${t('passwordStillNeeds')}: ${unmet.map((key) => t(key)).join(', ')}`;
+  // Two more refusals of /auth/change-password the form can see before sending (todo 89).
+  const ownPublished = isPublishedDefaultPassword(newPassword);
+  const ownSame = !!newPassword && newPassword === currentPassword;
 
   const handleChangeOwnPassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -183,6 +187,14 @@ const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
     }
     if (ownUnmet.length > 0) {
       onToast({ message: describeUnmet(ownUnmet), type: 'error' });
+      return;
+    }
+    if (ownPublished) {
+      onToast({ message: t('changeOwnPasswordPubliclyKnown'), type: 'error' });
+      return;
+    }
+    if (ownSame) {
+      onToast({ message: t('changeOwnPasswordSameAsCurrent'), type: 'error' });
       return;
     }
     setChangingOwnPassword(true);
@@ -220,20 +232,12 @@ const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
       }
     } catch (err: unknown) {
       console.error('Failed to change own password', err);
-      let errorMessage = t('changeOwnPasswordFailed');
-
-      // Extract detailed error message
-      if (err && typeof err === 'object' && err !== null) {
-        const axiosError = err as { response?: { data?: { detail?: string; message?: string } }; message?: string };
-        if (axiosError.response?.data?.detail) {
-          errorMessage = axiosError.response.data.detail;
-        } else if (axiosError.response?.data?.message) {
-          errorMessage = axiosError.response.data.message;
-        } else if (axiosError.message) {
-          errorMessage = axiosError.message;
-        }
-      }
-
+      // The server's reason is in error.message of its answer (error_handlers.py); this used to
+      // read detail/message, found neither and showed "Request failed with status code 400". A
+      // wrong current password is said in the page's language; other reasons come in English.
+      const errorMessage = getApiErrorCode(err) === 'AUTH_INVALID_CREDENTIALS'
+        ? t('changeOwnPasswordWrongCurrent')
+        : getErrorMessage(err, t('changeOwnPasswordFailed'));
       onToast({ message: errorMessage, type: 'error' });
     } finally {
       setChangingOwnPassword(false);
@@ -448,7 +452,7 @@ const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
         <div className="md:col-span-3 flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            disabled={changingOwnPassword || !currentPassword || !newPassword || ownUnmet.length > 0 || newPassword !== confirmPassword}
+            disabled={changingOwnPassword || !currentPassword || !newPassword || ownUnmet.length > 0 || ownPublished || ownSame || newPassword !== confirmPassword}
             className="inline-flex items-center gap-1 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Save size={14} /> {t('changeOwnPasswordButton')}
@@ -469,6 +473,8 @@ const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({ onToast }) => {
           {newPassword && ownUnmet.length > 0 && (
             <p data-testid="own-password-unmet">{t('bullet')} {describeUnmet(ownUnmet)}</p>
           )}
+          {ownPublished && <p data-testid="own-password-published">{t('bullet')} {t('changeOwnPasswordPubliclyKnown')}</p>}
+          {ownSame && <p data-testid="own-password-same">{t('bullet')} {t('changeOwnPasswordSameAsCurrent')}</p>}
           {newPassword && confirmPassword && newPassword !== confirmPassword && <p>{t('bullet')} {t('changeOwnPasswordMismatch')}</p>}
           <p className="text-[11px] text-teal-600 dark:text-teal-400">{t('changeOwnPasswordHint')}</p>
         </div>

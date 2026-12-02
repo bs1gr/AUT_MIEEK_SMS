@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { unmetPasswordRequirements } from '../passwordPolicy';
+import { isPublishedDefaultPassword, unmetPasswordRequirements } from '../passwordPolicy';
 
 // Mirrors backend schemas/auth.py: 8-128 characters, no whitespace, upper, lower, digit, symbol.
 describe('unmetPasswordRequirements', () => {
@@ -19,5 +19,20 @@ describe('unmetPasswordRequirements', () => {
 
   it('caps the length at 128 like the server', () => {
     expect(unmetPasswordRequirements(`Aa1#${'x'.repeat(125)}`)).toEqual(['passwordLength']);
+  });
+});
+
+// Mirrors backend security/default_passwords.py: the server refuses these as a new password of
+// one's own although they meet every requirement above (todo 89).
+describe('isPublishedDefaultPassword', () => {
+  it.each(['AdminPassword123!', 'adminpassword123!', 'ADMINPASSWORD123!', 'YourSecurePassword123!', 'ChangeMe123!'])(
+    '%j is publicly known',
+    (password) => {
+      expect(isPublishedDefaultPassword(password)).toBe(true);
+    },
+  );
+
+  it.each(['', 'AdminPassword123', 'AdminPassword123!x', 'New#Passw0rd'])('%j is not', (password) => {
+    expect(isPublishedDefaultPassword(password)).toBe(false);
   });
 });

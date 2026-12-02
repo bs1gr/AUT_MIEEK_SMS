@@ -29,3 +29,22 @@ export function unmetPasswordRequirements(password: string): PasswordRequirement
   if (/\s/u.test(password)) unmet.push('passwordNoSpaces');
   return unmet;
 }
+
+/**
+ * Passwords published in this (public) repository: the server refuses every one of them as a new
+ * password of one's own, in any letter case (backend security/default_passwords.py). They meet
+ * every requirement above, so without this list the form sent them and showed a bare 400.
+ * test_published_default_passwords_frontend.py keeps the two lists equal.
+ */
+export const PUBLISHED_DEFAULT_PASSWORDS: readonly string[] = [
+  'AdminPassword123!',
+  'YourSecurePassword123!',
+  'ChangeMe123!',
+  'Qw9E4rT7yU2iO5pA1sD8fG6hJ3kL0zX_',
+  'change-me-generated-on-first-run',
+];
+const PUBLISHED_LOWERED = new Set(PUBLISHED_DEFAULT_PASSWORDS.map((p) => p.toLowerCase()));
+
+export function isPublishedDefaultPassword(password: string): boolean {
+  return password.length > 0 && PUBLISHED_LOWERED.has(password.toLowerCase());
+}

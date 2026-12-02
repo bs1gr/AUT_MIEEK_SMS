@@ -436,6 +436,9 @@ export default {
   changeOwnPasswordMismatch: 'New password and confirmation do not match',
   changeOwnPasswordSuccess: 'Password changed successfully',
   changeOwnPasswordFailed: 'Could not change password',
+  changeOwnPasswordWrongCurrent: 'The current password is wrong',
+  changeOwnPasswordPubliclyKnown: 'This password is publicly known (a default password) and cannot be used',
+  changeOwnPasswordSameAsCurrent: 'The new password must differ from the current one',
   passwordChangeRequiredNotice: "Change your password first: until then the app refuses your account's requests.",
   passwordChangeRequiredButton: 'Change password',
   // Password change prompt modal

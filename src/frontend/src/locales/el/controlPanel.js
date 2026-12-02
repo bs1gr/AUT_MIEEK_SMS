@@ -436,6 +436,9 @@ export default {
   changeOwnPasswordMismatch: 'Ο νέος κωδικός και η επιβεβαίωση δεν ταιριάζουν',
   changeOwnPasswordSuccess: 'Ο κωδικός άλλαξε επιτυχώς',
   changeOwnPasswordFailed: 'Δεν ήταν δυνατή η αλλαγή του κωδικού',
+  changeOwnPasswordWrongCurrent: 'Ο τρέχων κωδικός είναι λάθος',
+  changeOwnPasswordPubliclyKnown: 'Αυτός ο κωδικός είναι δημόσια γνωστός (προεπιλεγμένος κωδικός) και δεν μπορεί να χρησιμοποιηθεί',
+  changeOwnPasswordSameAsCurrent: 'Ο νέος κωδικός πρέπει να διαφέρει από τον τρέχοντα',
   passwordChangeRequiredNotice: 'Αλλάξτε πρώτα τον κωδικό σας: μέχρι τότε η εφαρμογή απορρίπτει τα αιτήματα του λογαριασμού σας.',
   passwordChangeRequiredButton: 'Αλλαγή κωδικού',
   // Password change prompt modal
