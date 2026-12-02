@@ -1,8 +1,33 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.84
+**Current Version**: 1.18.85
 **Last Updated**: December 2, 2026
-**Status**: ✅ **v1.18.84 released 2026-12-02** (tag on `e7bc71630`, run by the assistant; the
+**Status**: ✅ **v1.18.85 released 2026-12-02** (tag on `50d1ef470`, run by the assistant; the
+owner, the same day: "Release, then VM to 85"). It carries everything under "In v1.18.85" below:
+the change-password form says why the server refuses (todo 89, #537) and `passlib` removed, old
+PBKDF2 hashes checked with `hashlib`, `bcrypt` pinned (#538). **No database change:** v1.18.84
+and v1.18.85 work on the same database. **Next, as the owner chose:** the Docker test install's
+update from its page, then the cloud VM (still v1.18.83) straight to v1.18.85.
+
+- **Smoke test before the release** (on the code of #538, VERSION v1.18.85; scripts in
+  `D:\tmp\sms-tools\smoke85`; old = the released v1.18.84 Lite): the released Lite → the new
+  build on one profile → v1.18.84 again, 58 checks, all passed; on the new Lite an account whose
+  row held a passlib hash signed in and its row became bcrypt; passlib is not packed, bcrypt is;
+  the change-password form on SMS Lite and on a source server, English and Greek.
+- **Before the tag:** no open pull request, Dependabot quiet, Docker Desktop stopped.
+  `RELEASE_READY` (11:00 to 12:55 local): backend 2,599 passed of 2,645 in 46 batches, 0 failed;
+  the frontend suite passed; release commit `4608389c7`; the local test installer 90,281,736
+  bytes, never uploaded. The hand-written notes commit `50d1ef470` passed `COMMIT_READY -Quick`
+  in a clone; `DOCKER_BUILD_CHECK.ps1 -Version 1.18.85` on it: amd64 and arm64 in 4 min; CI/CD
+  and E2E (77 passed) green on the same commit.
+- **Verified on the published assets:** `SMS_Installer_1.18.85.exe` 87,632,280 bytes, SHA-256
+  `f53ddba0…3742` = GitHub's digest, Authenticode Valid, CN=AUT MIEEK, thumbprint
+  `2693C1B1…075D`, timestamped by DigiCert, file version v1.18.85, not the local build;
+  `SMS_Android_1.18.85.apk` 4,685,664 bytes, SHA-256 `b74ca5ff…1079` = GitHub's digest,
+  `versionCode 118085`, signer `686fb6ed…d2ea` as before. The release text is identical to
+  `.github/RELEASE_NOTES_v1.18.85.md`; it is the latest release.
+
+**Before that: v1.18.84 released 2026-12-02** (tag on `e7bc71630`, run by the assistant; the
 owner: "proceed with release", then "continue unattended until finish all"). It carries
 everything under "In v1.18.84" below: SMS Lite's second start and port rules (#532), Add Course
 saving without the year box (#533, found by this release's smoke test), the update from the page
@@ -508,7 +533,11 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.84 (unreleased)
+### On `main` since v1.18.85 (unreleased)
+
+Nothing yet.
+
+### In v1.18.85
 
 **2026-12-02: `passlib` removed** (the owner, asked the same day: "Drop passlib"; it had been
 kept at 1.7.4 since 2026-11-30 because 1.9.5 came from a new maintainer). The app used it only to
@@ -793,7 +822,7 @@ PyPI name's first release in six years, 1.9.5 (2026-11-23), comes from another r
 (`notypecheck/passlib`). The app keeps `passlib` only to check old PBKDF2 password hashes, so a
 week-old change of hands is not taken unasked: `@dependabot ignore passlib` on #513. Undo:
 `@dependabot unignore passlib` (owner's call). The owner, the same day: "keep passlib at 1.7.4
-and later we decide". **Decided 2026-12-02: passlib removed** (under "On `main` since v1.18.84").
+and later we decide". **Decided 2026-12-02: passlib removed** (under "In v1.18.85").
 
 **2026-11-30: seven transitive `@babel/*` packages to 7.29.16** (found by the pre-flight; no
 decision needed). Dependabot's npm run of that morning failed on each of them (`unknown_error`):
@@ -3794,9 +3823,9 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
-**Open work as of 2026-12-02.** v1.18.84 is released (the top of this plan). Todo 89 was fixed
-on 2026-12-02 (under "On `main` since v1.18.84"). The owner, the same day ("continue with all
-5", then three answers): passlib removed (done, same section); release v1.18.85 next; then the
+**Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
+on 2026-12-02 (under "In v1.18.85"). The owner, the same day ("continue with all
+5", then three answers): passlib removed (done, same section); release v1.18.85 (done); then the
 Docker test install's update from the page (todo 40's proof, v1.18.83 to v1.18.85, driven by the
 assistant, the owner accepting the UAC prompt); then the cloud VM straight to v1.18.85 (no
 v1.18.84 step). Still the owner's own: the new SMTP key in the home app (Control Panel → Email).
@@ -4319,7 +4348,7 @@ and 44 and 48 in its part 5):
 
 89. ~~**The change-password form hides the server's reason** (seen 2026-12-01 at todo 40's last
     step, when the owner's two tries failed; read in the code on 2026-12-02; no decision needed).~~
-    **Fixed 2026-12-02** (under "On `main` since v1.18.84"): both points below.
+    **Fixed 2026-12-02** (under "In v1.18.85"): both points below.
     - `AdminUsersPanel.tsx` (Control Panel → Maintenance → User Accounts → "Change Your
       Password") reads `detail` or `message` of the answer, but the server puts its reason in
       `error.message` (`error_handlers.py`). So a wrong current password, or a new password the
