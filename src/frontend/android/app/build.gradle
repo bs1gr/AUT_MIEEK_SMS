@@ -13,8 +13,8 @@ android {
         applicationId "cy.mieek.sms"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 118085
-        versionName "1.18.85"
+        versionCode 118086
+        versionName "1.18.86"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
