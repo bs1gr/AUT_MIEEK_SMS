@@ -187,6 +187,47 @@ describe('UpdatesPanel messages while updating', () => {
     expect(mockedAxios.get.mock.calls.filter(([url]) => url === '/maintenance/updates/check')).toHaveLength(2);
   });
 
+  // The owner's copy of the timeline during the Docker test install's update to v1.18.86
+  // (2026-12-03): "Installer: Pending" and "Downloaded: 0" while it said "Installing 1.18.86". On
+  // Docker the host task downloads and runs the installer, so the server never fills those fields.
+  it('a Docker update shows no installer, download or process lines', async () => {
+    const user = await openWith(check({ deployment_mode: 'docker', update_method: 'host_task', host_updater_ready: true }));
+    mockedAxios.post.mockResolvedValue(started);
+    mockedAxios.get.mockResolvedValue(job({
+      status: 'running',
+      phase: 'installing',
+      progress_percent: 55,
+      bytes_downloaded: 0,
+      installer_process_id: 4242,
+      message: 'Installing 1.18.57 (Docker edition).',
+    }));
+    await user.click(screen.getByTestId('update-now'));
+
+    expect((await screen.findAllByText('Installing 1.18.57 (Docker edition).')).length).toBeGreaterThan(0);
+    expect(screen.getByText(/updaterProgress: 55%/)).toBeInTheDocument();
+    expect(screen.queryByText(/updaterInstallerState/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/updaterDownloadBytes/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/updaterProcessId/)).not.toBeInTheDocument();
+  });
+
+  it('an SMS Lite update still shows them: SMS Lite downloads and starts the installer itself', async () => {
+    const user = await openWith(check({ deployment_mode: 'lite', update_method: 'installer' }));
+    mockedAxios.post.mockResolvedValue(started);
+    mockedAxios.get.mockResolvedValue(job({
+      status: 'running',
+      phase: 'downloading',
+      progress_percent: 30,
+      bytes_downloaded: 1000,
+      bytes_total: 2000,
+      installer_process_id: 4242,
+    }));
+    await user.click(screen.getByTestId('update-now'));
+
+    expect(await screen.findByText(/updaterDownloadBytes/)).toBeInTheDocument();
+    expect(screen.getByText(/updaterInstallerState/)).toBeInTheDocument();
+    expect(screen.getByText(/updaterProcessId/)).toBeInTheDocument();
+  });
+
   it('a failed check keeps the check title', async () => {
     mockedAxios.get.mockRejectedValue(new Error('Network Error'));
     const user = userEvent.setup();

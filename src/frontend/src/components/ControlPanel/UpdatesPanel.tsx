@@ -492,15 +492,21 @@ export const UpdatesPanel: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs text-gray-700 dark:text-gray-300">
             <p>{t('updaterProgress') || 'Progress'}: {updaterStatus.progress_percent}%</p>
-            <p>{t('updaterInstallerState') || 'Installer'}: {updaterStatus.installer_launched ? (t('updaterInstallerLaunched') || 'Launched') : (t('updaterInstallerPending') || 'Pending')}</p>
-            {typeof updaterStatus.bytes_downloaded === 'number' && (
-              <p>
-                {t('updaterDownloadBytes') || 'Downloaded'}: {updaterStatus.bytes_downloaded.toLocaleString()}
-                {typeof updaterStatus.bytes_total === 'number' ? ` / ${updaterStatus.bytes_total.toLocaleString()}` : ''}
-              </p>
-            )}
-            {updaterStatus.installer_process_id && (
-              <p>{t('updaterProcessId') || 'Process ID'}: {updaterStatus.installer_process_id}</p>
+            {/* On Docker the host task downloads and runs the installer: the server never fills these
+                three, so they would stay at "Pending" and 0 while the timeline says it is installing. */}
+            {!isDockerMode && (
+              <>
+                <p>{t('updaterInstallerState') || 'Installer'}: {updaterStatus.installer_launched ? (t('updaterInstallerLaunched') || 'Launched') : (t('updaterInstallerPending') || 'Pending')}</p>
+                {typeof updaterStatus.bytes_downloaded === 'number' && (
+                  <p>
+                    {t('updaterDownloadBytes') || 'Downloaded'}: {updaterStatus.bytes_downloaded.toLocaleString()}
+                    {typeof updaterStatus.bytes_total === 'number' ? ` / ${updaterStatus.bytes_total.toLocaleString()}` : ''}
+                  </p>
+                )}
+                {updaterStatus.installer_process_id && (
+                  <p>{t('updaterProcessId') || 'Process ID'}: {updaterStatus.installer_process_id}</p>
+                )}
+              </>
             )}
           </div>
 
