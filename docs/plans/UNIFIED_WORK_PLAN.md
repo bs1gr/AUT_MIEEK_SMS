@@ -636,7 +636,33 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
 
-Nothing yet.
+**2026-12-03 (#541): the backend tests start an ordinary `pwsh`, not the Microsoft Store edition**
+(the owner: "fix issues with gates"). Six commit gates in a row were stopped as hung on the
+development PC between 16:30 and 23:03; the plan record of the two v1.18.87 updates waited for
+them. **Cause:** 19 test files start `pwsh`. In a shell that was started from the Store edition
+of PowerShell (7.7.0, an alias in a `WindowsApps` folder) that edition's folder is first on
+PATH, and every start of it goes through Windows' package activation. That activation blocked
+for 4 to more than 25 minutes at a time, inside `CreateProcess`, where the timeout of
+`subprocess.run` does not reach: a batch stood still with no CPU use and no child process.
+**Evidence:** Windows logged AppModel-Runtime event 208 ("cannot create the process for package
+Microsoft.PowerShell_7.7.0.0 ... [FinishPackageActivation]") at the second each of four gates
+was stopped (18:15:26, 21:41:51, 22:16:44, 23:03:35); every batch that stood still holds tests
+that start `pwsh`; other new Store `pwsh` processes hung in the same minutes, while a process
+that was already running kept writing to the disk every 20 s. **Not the cause:** the tests (each
+batch passes alone in seconds), memory, the disk; a restart of the PC changed nothing. **Fix:**
+`conftest.py` puts the folder of a `pwsh` installed the ordinary way (the MSI,
+`C:\Program Files\PowerShell\7`) first on PATH for the test run, when the Store's would
+otherwise be found and the PC has an ordinary one (`tests/ordinary_pwsh.py`). Nothing changes
+where only one edition exists, or in CI. The gate started through the MSI `pwsh` ran through at
+once (46 batches, 2,599 passed of 2,645; the plan record `716d5940d`). Tests
+(`test_ordinary_pwsh.py`, 7): the choice on a PATH built from stand-in folders (the Store's
+found first gives way to an ordinary one; an ordinary one found first, the Store's as the only
+one and no `pwsh` at all leave PATH alone; the other folders keep their order), and this test
+run itself starts an ordinary `pwsh` (failed on the old `conftest.py` in a shell started from
+the Store edition: "the tests would start the Store's pwsh"). Outside the repository, the
+assistant's gate watchdog (`D:\tmp\sms-tools\gate-guarded.ps1`) starts the MSI `pwsh` as well.
+**Left as it is:** the Store edition on the PC (the owner's choice), and the two `pwsh` starts
+of the pre-commit hook.
 
 ### In v1.18.87
 
@@ -3957,8 +3983,10 @@ the same day, updated from its page with no click, no window and a timeline that
 phase: **todo 40 is proven to the end** (the top of this plan). The timeline's SMS Lite lines
 on Docker, found by that update, are fixed in v1.18.87 (released the same day, under "In
 v1.18.87"). The cloud VM runs v1.18.87 since 14:29 UTC the same day, and the Docker test
-install since 17:24 local, updated from its page. Nothing else is open that needs no decision. The paragraph that follows is the state of
-2026-12-02, kept as it was.
+install since 17:24 local, updated from its page. The commit gates that hung on the development
+PC that evening (the Store edition of `pwsh`) are fixed in #541 (under "On `main` since
+v1.18.87"). Nothing else is open that needs no decision. The paragraph that follows is the state
+of 2026-12-02, kept as it was.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
 on 2026-12-02 (under "In v1.18.85"). The owner, the same day ("continue with all
