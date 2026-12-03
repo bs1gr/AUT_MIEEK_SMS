@@ -1,8 +1,34 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.85
-**Last Updated**: December 2, 2026
-**Status**: ✅ **v1.18.85 released 2026-12-02** (tag on `50d1ef470`, run by the assistant; the
+**Current Version**: 1.18.86
+**Last Updated**: December 3, 2026
+**Status**: ✅ **v1.18.86 released 2026-12-03** (tag on `6033c1d09`, 01:35 local, run by the
+assistant; the owner: "release v1.18.86", then "continue unattended until the release is
+finished"). It carries #539 only (under "In v1.18.86": the Updates page asks again after a
+Docker update). **No database change:** v1.18.84 to v1.18.86 work on the same database. **Not
+done, each waits for the owner's word:** the cloud VM (still v1.18.85) and the Docker test
+install's update from its page (still v1.18.85; that update is the one that proves the hidden
+rebuild of #531, the timeline of #529 and the card of #539).
+
+- **Smoke test before the release** (on `03a98759b`, VERSION v1.18.86; scripts in
+  `D:\tmp\sms-tools\smoke86`; old = the released v1.18.85 Lite): v1.18.85 seeds a profile (17
+  of 17), the new build on it (15 of 15), every page as a teacher (14) and an administrator
+  (17) in English and Greek with no API answer of 400 or more and no console error, the update
+  check answers "no update" on v1.18.86, v1.18.85 again on the same profile (6 of 6).
+- **Before the tag:** no open pull request, Dependabot quiet, Docker Desktop stopped.
+  `RELEASE_READY` (23:31 on 2 December to 00:55 local): backend 2,599 passed of
+  2,645 in 46 batches, 0 failed; the frontend suite passed; release commit `e28409fc7`; the
+  local test installer 90,273,488 bytes, never uploaded. The hand-written notes commit
+  `6033c1d09` passed `COMMIT_READY -Quick` in a clone; `DOCKER_BUILD_CHECK.ps1 -Version
+  1.18.86` on it: amd64 and arm64 in 5.4 min; CI/CD and E2E green on the same commit.
+- **Verified on the published assets:** `SMS_Installer_1.18.86.exe` 87,643,024 bytes, SHA-256
+  `13094bb6…56c8` = GitHub's digest, Authenticode Valid, CN=AUT MIEEK, thumbprint
+  `2693C1B1…075D`, timestamped by DigiCert, file version v1.18.86, not the local build;
+  `SMS_Android_1.18.86.apk` 4,685,720 bytes, SHA-256 `36752d8c…82a5` = GitHub's digest,
+  `versionCode 118086`, signer `686fb6ed…d2ea` as before. The release text is identical to
+  `.github/RELEASE_NOTES_v1.18.86.md`; it is the latest release.
+
+**Before that: v1.18.85 released 2026-12-02** (tag on `50d1ef470`, run by the assistant; the
 owner, the same day: "Release, then VM to 85"). It carries everything under "In v1.18.85" below:
 the change-password form says why the server refuses (todo 89, #537) and `passlib` removed, old
 PBKDF2 hashes checked with `hashlib`, `bcrypt` pinned (#538). **No database change:** v1.18.84
@@ -19,7 +45,7 @@ Docker test install from its page, and the cloud VM straight from v1.18.83.
   update:** the rebuild's console window was visible, because the watcher running was v1.18.83's
   code loaded on 1 December (the installed `update-watcher.ps1` is v1.18.85's, with the hidden
   rebuild of #531), and the timeline stayed at 5 % for the same reason (#529). Found: the card's
-  stale version (under "On `main` since v1.18.85").
+  stale version (fixed in v1.18.86, under "In v1.18.86").
 - **The cloud VM on the `v1.18.85` tag** (`50d1ef470`; 12:36 to 12:40 UTC, on the owner's
   "Release, then VM to 85"): built in 179 s, healthy 205 s after; no migration, so no
   pre-migration backup; `/health` v1.18.85 on PostgreSQL. Script
@@ -549,7 +575,11 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.85 (unreleased)
+### On `main` since v1.18.86 (unreleased)
+
+Nothing yet.
+
+### In v1.18.86
 
 **2026-12-02: the Updates page asks again after a Docker update** (found by the owner's
 screenshot of the test install's update to v1.18.85; the owner: "Fix it now"; #539,
@@ -3848,6 +3878,13 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539. Waiting
+for the owner's word: the cloud VM on v1.18.86 (it runs v1.18.85; no migration) and the Docker
+test install's update from its page (v1.18.85 → v1.18.86: the first update run by a watcher
+that has #531's hidden rebuild and #529's timeline, and the first page with #539's card).
+Nothing else is open that needs no decision. The paragraph that follows is the state of
+2026-12-02, kept as it was.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
 on 2026-12-02 (under "In v1.18.85"). The owner, the same day ("continue with all
