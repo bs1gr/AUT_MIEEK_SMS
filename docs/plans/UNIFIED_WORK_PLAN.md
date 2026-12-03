@@ -5,11 +5,21 @@
 **Status**: ✅ **v1.18.86 released 2026-12-03** (tag on `6033c1d09`, 01:35 local, run by the
 assistant; the owner: "release v1.18.86", then "continue unattended until the release is
 finished"). It carries #539 only (under "In v1.18.86": the Updates page asks again after a
-Docker update). **No database change:** v1.18.84 to v1.18.86 work on the same database. **Not
-done, waits for the owner's word:** the Docker test install's update from its page (still
-v1.18.85; that update is the one that proves the hidden rebuild of #531, the timeline of #529
-and the card of #539).
+Docker update). **No database change:** v1.18.84 to v1.18.86 work on the same database. **Both
+updates are done** (below): the cloud VM, and the Docker test install from its page, which
+proved todo 40 to the end.
 
+- **The Docker test install, v1.18.85 → v1.18.86 from Control Panel → Updates** (3 December,
+  08:46:42 to 08:49:05 local; the owner: "update the test install from the page", and pressed
+  Update; the assistant started Docker Desktop and followed the job's status file). **The owner
+  saw no console window, no UAC prompt and no question** (#531's hidden rebuild and #528), and
+  **the card then said Current Version v1.18.86** (#539). **The timeline followed every phase**
+  (#529): 5 % handed to the host task, 15 % downloading, 45 % checking SHA-256 and signature,
+  55 % installing (08:47:01 to 08:47:36), 75 % rebuilding, 100 % "Updated to 1.18.86" at
+  08:49:01. Backup `pre_upgrade_2026-12-03_084705`; `/health` v1.18.86, migrations healthy; the
+  data the same (1 student, 26 courses, 2 enrolments); the watcher restarted itself. **Todo 40 is
+  proven to the end.** Found: the timeline's "Installer: Pending" and "Downloaded: 0" beside
+  "Installing 1.18.86" (under "On `main` since v1.18.86").
 - **The cloud VM on the `v1.18.86` tag** (`6033c1d09`; 06:15 to 06:17 UTC on 3 December, on
   the owner's "update the VM to v1.18.86"): built in 106 s, healthy 126 s after the start; no
   migration, so no pre-migration backup; `/health` v1.18.86 on PostgreSQL, migrations healthy.
@@ -582,7 +592,16 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.86 (unreleased)
 
-Nothing yet.
+**2026-12-03: the Updates timeline on Docker no longer shows SMS Lite's installer lines** (found
+by the owner during the test install's update to v1.18.86: "if download == 0, what is
+installing?"; the owner: "hide them on Docker"). The timeline said "Installer: Pending" and
+"Downloaded: 0" while it was installing. On Docker the host task downloads, checks and runs
+the installer; the server's job keeps the starting values of those fields (and of the process
+ID), which only SMS Lite fills, since it downloads and starts the installer itself. The three
+lines are now left out on Docker; SMS Lite shows them as before. Tests
+(`UpdatesPanel.modes.test.tsx`): a Docker update at 55 % shows the progress and none of the
+three lines (failed on the old code: "Installer" was shown); an SMS Lite update still shows
+all three.
 
 ### In v1.18.86
 
@@ -3885,10 +3904,11 @@ tree as evidence that GitHub is clear.
 *What is left is below.*
 
 **Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539; the
-cloud VM runs it since 06:17 UTC on 3 December. Waiting for the owner's word: the Docker
-test install's update from its page (v1.18.85 → v1.18.86: the first update run by a watcher
-that has #531's hidden rebuild and #529's timeline, and the first page with #539's card).
-Nothing else is open that needs no decision. The paragraph that follows is the state of
+cloud VM runs it since 06:17 UTC on 3 December, and the Docker test install since 08:49 local
+the same day, updated from its page with no click, no window and a timeline that followed every
+phase: **todo 40 is proven to the end** (the top of this plan). The timeline's SMS Lite lines
+on Docker, found by that update, are fixed on `main` (under "On `main` since v1.18.86");
+a release needs the owner's yes. Nothing else is open that needs no decision. The paragraph that follows is the state of
 2026-12-02, kept as it was.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
