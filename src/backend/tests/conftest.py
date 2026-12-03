@@ -77,6 +77,19 @@ TEST_LOG_DIR = os.path.realpath(tempfile.mkdtemp(prefix="sms-test-logs-"))
 os.environ["SMS_LOG_DIR"] = TEST_LOG_DIR
 atexit.register(shutil.rmtree, TEST_LOG_DIR, ignore_errors=True)
 
+# ---------------------------------------------------------------------------
+# An ordinary pwsh for the tests that start PowerShell
+# ---------------------------------------------------------------------------
+# Nineteen test files start `pwsh`, and the scripts they run start it again by name. When the
+# first one on PATH is the Microsoft Store edition (an alias in a WindowsApps folder), every start
+# goes through Windows' package activation, which blocked for minutes inside CreateProcess on
+# 2026-12-03 and hung six commit gates (the whole account: ordinary_pwsh.py). When the PC also has
+# a pwsh installed the ordinary way, its folder goes first on PATH: for this run, before the test
+# files look for `pwsh`, and for everything the tests start.
+from backend.tests.ordinary_pwsh import ordinary_pwsh_first
+
+os.environ["PATH"] = ordinary_pwsh_first(os.environ.get("PATH", ""))
+
 import pytest
 from fastapi import Depends, Request
 from fastapi.testclient import TestClient
