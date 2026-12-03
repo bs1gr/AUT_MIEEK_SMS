@@ -5,8 +5,21 @@
 **Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
-v1.18.84 to v1.18.87 work on the same database. **Not done, each waits for the owner's word:**
-the cloud VM (v1.18.86) and the Docker test install (v1.18.86).
+v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
+and the Docker test install from its page.
+
+- **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
+  17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
+  Update; the assistant started Docker Desktop and followed the job's status file): 15 %
+  downloading, 55 % installing at 17:21:46, 75 % rebuilding at 17:22:26 (no build cache since
+  the morning's cleanup: 2 min), 100 % "Updated to 1.18.87". Backup
+  `pre_upgrade_2026-12-03_172157`; `/health` v1.18.87, migrations healthy; image
+  `sms-fullstack:v1.18.87`.
+
+- **The cloud VM on the `v1.18.87` tag** (`137ab5adf`; 14:27 to 14:29 UTC on 3 December, on
+  the owner's "update the VM to v1.18.87"): built in 105 s, healthy 125 s after the start; no
+  migration, so no pre-migration backup; `/health` v1.18.87 on PostgreSQL, migrations healthy.
+  Script `D:\tmp\sms-tools\vm_update_1_18_87.sh`.
 
 - **Smoke test before the release** (on `9c443d729`, the code of #540, VERSION v1.18.87; scripts
   in `D:\tmp\sms-tools\smoke87`; old = the released v1.18.86 Lite): v1.18.86 seeds a profile
@@ -3943,8 +3956,8 @@ cloud VM runs it since 06:17 UTC on 3 December, and the Docker test install sinc
 the same day, updated from its page with no click, no window and a timeline that followed every
 phase: **todo 40 is proven to the end** (the top of this plan). The timeline's SMS Lite lines
 on Docker, found by that update, are fixed in v1.18.87 (released the same day, under "In
-v1.18.87"). Waiting for the owner's word: the cloud VM and the Docker test install on
-v1.18.87. Nothing else is open that needs no decision. The paragraph that follows is the state of
+v1.18.87"). The cloud VM runs v1.18.87 since 14:29 UTC the same day, and the Docker test
+install since 17:24 local, updated from its page. Nothing else is open that needs no decision. The paragraph that follows is the state of
 2026-12-02, kept as it was.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
