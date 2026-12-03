@@ -6,9 +6,14 @@
 assistant; the owner: "release v1.18.86", then "continue unattended until the release is
 finished"). It carries #539 only (under "In v1.18.86": the Updates page asks again after a
 Docker update). **No database change:** v1.18.84 to v1.18.86 work on the same database. **Not
-done, each waits for the owner's word:** the cloud VM (still v1.18.85) and the Docker test
-install's update from its page (still v1.18.85; that update is the one that proves the hidden
-rebuild of #531, the timeline of #529 and the card of #539).
+done, waits for the owner's word:** the Docker test install's update from its page (still
+v1.18.85; that update is the one that proves the hidden rebuild of #531, the timeline of #529
+and the card of #539).
+
+- **The cloud VM on the `v1.18.86` tag** (`6033c1d09`; 06:15 to 06:17 UTC on 3 December, on
+  the owner's "update the VM to v1.18.86"): built in 106 s, healthy 126 s after the start; no
+  migration, so no pre-migration backup; `/health` v1.18.86 on PostgreSQL, migrations healthy.
+  Script `D:\tmp\sms-tools\vm_update_1_18_86.sh`.
 
 - **Smoke test before the release** (on `03a98759b`, VERSION v1.18.86; scripts in
   `D:\tmp\sms-tools\smoke86`; old = the released v1.18.85 Lite): v1.18.85 seeds a profile (17
@@ -3879,8 +3884,8 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
-**Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539. Waiting
-for the owner's word: the cloud VM on v1.18.86 (it runs v1.18.85; no migration) and the Docker
+**Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539; the
+cloud VM runs it since 06:17 UTC on 3 December. Waiting for the owner's word: the Docker
 test install's update from its page (v1.18.85 → v1.18.86: the first update run by a watcher
 that has #531's hidden rebuild and #529's timeline, and the first page with #539's card).
 Nothing else is open that needs no decision. The paragraph that follows is the state of
