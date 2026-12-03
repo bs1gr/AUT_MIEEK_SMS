@@ -1,8 +1,39 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.86
+**Current Version**: 1.18.87
 **Last Updated**: December 3, 2026
-**Status**: ✅ **v1.18.86 released 2026-12-03** (tag on `6033c1d09`, 01:35 local, run by the
+**Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
+assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
+Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
+v1.18.84 to v1.18.87 work on the same database. **Not done, each waits for the owner's word:**
+the cloud VM (v1.18.86) and the Docker test install (v1.18.86).
+
+- **Smoke test before the release** (on `9c443d729`, the code of #540, VERSION v1.18.87; scripts
+  in `D:\tmp\sms-tools\smoke87`; old = the released v1.18.86 Lite): v1.18.86 seeds a profile
+  (17 of 17), the new build on it (15 of 15), every page as a teacher (14) and an administrator
+  (17) in English and Greek with no API answer of 400 or more and no console error, the update
+  check answers "no update" on v1.18.87, v1.18.86 again on the same profile (6 of 6).
+- **Before the tag:** no open pull request, Dependabot quiet, Docker Desktop stopped.
+  `RELEASE_READY` (09:41 to 10:59 local): backend 2,599 passed of 2,645 in 46 batches, 0
+  failed; the frontend suite passed; release commit `7a56e1248`; the local test installer
+  90,276,576 bytes, never uploaded. The hand-written notes commit `137ab5adf` passed
+  `COMMIT_READY -Quick` in a clone; `DOCKER_BUILD_CHECK.ps1 -Version 1.18.87` on it: amd64 and
+  arm64 in 5.1 min; CI/CD and E2E green on the same commit.
+- **Verified on the published assets:** `SMS_Installer_1.18.87.exe` 87,658,384 bytes, SHA-256
+  `f5d3ba95…1774` = GitHub's digest, Authenticode Valid, CN=AUT MIEEK, thumbprint
+  `2693C1B1…075D`, timestamped by DigiCert, file version v1.18.87, not the local build;
+  `SMS_Android_1.18.87.apk` 4,685,700 bytes, SHA-256 `cb0466db…a8ae` = GitHub's digest,
+  `versionCode 118087`, signer `686fb6ed…d2ea` as before. The release text is identical to
+  `.github/RELEASE_NOTES_v1.18.87.md`; it is the latest release.
+- **Docker housekeeping on this PC** (the owner, 3 December): the images `sms-fullstack`
+  v1.18.79, v1.18.80, v1.18.83 and v1.18.85 and `redis:7-alpine` (a trial; only the
+  multi-container compose layout uses it) removed, 3.4 GB; the whole build cache cleared, 7.03
+  GB. Kept: `sms-fullstack:v1.18.86` (the test install), `postgres:16-alpine` (the installer's
+  connection test runs it with `--pull=never`), `postgres:14-alpine` (smoke tests; the NAS runs
+  14) and `alpine:latest` (`DOCKER.ps1`'s volume work). The next rebuild has no cache: slower,
+  within the page's 20-minute wait.
+
+**Before that: v1.18.86 released 2026-12-03** (tag on `6033c1d09`, 01:35 local, run by the
 assistant; the owner: "release v1.18.86", then "continue unattended until the release is
 finished"). It carries #539 only (under "In v1.18.86": the Updates page asks again after a
 Docker update). **No database change:** v1.18.84 to v1.18.86 work on the same database. **Both
@@ -19,7 +50,7 @@ proved todo 40 to the end.
   08:49:01. Backup `pre_upgrade_2026-12-03_084705`; `/health` v1.18.86, migrations healthy; the
   data the same (1 student, 26 courses, 2 enrolments); the watcher restarted itself. **Todo 40 is
   proven to the end.** Found: the timeline's "Installer: Pending" and "Downloaded: 0" beside
-  "Installing 1.18.86" (under "On `main` since v1.18.86").
+  "Installing 1.18.86" (fixed in v1.18.87, under "In v1.18.87").
 - **The cloud VM on the `v1.18.86` tag** (`6033c1d09`; 06:15 to 06:17 UTC on 3 December, on
   the owner's "update the VM to v1.18.86"): built in 106 s, healthy 126 s after the start; no
   migration, so no pre-migration backup; `/health` v1.18.86 on PostgreSQL, migrations healthy.
@@ -590,9 +621,13 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.86 (unreleased)
+### On `main` since v1.18.87 (unreleased)
 
-**2026-12-03: the Updates timeline on Docker no longer shows SMS Lite's installer lines** (found
+Nothing yet.
+
+### In v1.18.87
+
+**2026-12-03 (#540, `b2e6fee6d`): the Updates timeline on Docker no longer shows SMS Lite's installer lines** (found
 by the owner during the test install's update to v1.18.86: "if download == 0, what is
 installing?"; the owner: "hide them on Docker"). The timeline said "Installer: Pending" and
 "Downloaded: 0" while it was installing. On Docker the host task downloads, checks and runs
@@ -3907,8 +3942,9 @@ tree as evidence that GitHub is clear.
 cloud VM runs it since 06:17 UTC on 3 December, and the Docker test install since 08:49 local
 the same day, updated from its page with no click, no window and a timeline that followed every
 phase: **todo 40 is proven to the end** (the top of this plan). The timeline's SMS Lite lines
-on Docker, found by that update, are fixed on `main` (under "On `main` since v1.18.86");
-a release needs the owner's yes. Nothing else is open that needs no decision. The paragraph that follows is the state of
+on Docker, found by that update, are fixed in v1.18.87 (released the same day, under "In
+v1.18.87"). Waiting for the owner's word: the cloud VM and the Docker test install on
+v1.18.87. Nothing else is open that needs no decision. The paragraph that follows is the state of
 2026-12-02, kept as it was.
 
 **Open work as of 2026-12-02.** v1.18.85 is released (the top of this plan). Todo 89 was fixed
