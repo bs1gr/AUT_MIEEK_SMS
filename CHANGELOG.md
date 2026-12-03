@@ -62,6 +62,16 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.87] - 2026-12-03
+
+### Bug Fixes
+- **frontend**: Updates timeline on Docker leaves out SMS Lite's installer lines (#540)
+
+### Documentation
+- **plan**: cloud VM on v1.18.86
+- **plan**: v1.18.86 released and verified
+
 ## [1.18.86] - 2026-12-03
 
 ### Bug Fixes
@@ -5299,6 +5309,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
