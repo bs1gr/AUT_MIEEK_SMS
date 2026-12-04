@@ -636,7 +636,7 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
 
-**2026-12-04 (#542): the two workflows that GitHub stopped start again, on `pull_request`**
+**2026-12-04 (#542, `b6c2bd620`): the two workflows that GitHub stopped start again, on `pull_request`**
 (found by the pre-flight; no decision needed). Since 2 December 2026 GitHub blocks the
 `pull_request_target` event in public repositories unless an Actions policy allows it. The
 repository's two workflows with that trigger ended as "startup failure", with no job at all,
@@ -670,6 +670,17 @@ asks for the event, and a comment that names it does not count; the two workflow
 requests, not for a bump of GitHub Actions, and never fetches the pull request's code.
 **Proven only at the next Dependabot pull request** (the weekly ones come on Mondays, the next
 on 7 December): the approval, and for a patch update the merge by itself.
+
+- **Merged 2026-12-04, 10:02 local** (squash; `main`'s tree is the gated one). `COMMIT_READY
+  -Quick` on the commit, 09:17 to 09:35: 46 batches, 2,619 passed of 2,665, 0 failed; the
+  frontend suite passed; free memory never under 12.9 GB. CI: 40 checks passed, 11 skipped;
+  backend 2,606 passed and 59 skipped, the 13 new tests among them; E2E on the branch, started
+  by hand: 77 passed.
+- **Seen on #542 itself:** its `pull_request` run of "Require operator approval" ran and
+  passed (nothing under `scripts/operator/` changed), and that of "Auto-approve Dependabot"
+  was skipped, as on every pull request that is not Dependabot's. `main` still held the old
+  files at that moment, so both also ended as "startup failure" once more, for the last time:
+  the next pull request shows that no such run starts.
 
 **2026-12-03 (#541, `bdbf9fc3f`): the backend tests start an ordinary `pwsh`, not the Microsoft Store edition**
 (the owner: "fix issues with gates"). Six commit gates in a row were stopped as hung on the
@@ -4040,8 +4051,8 @@ tree as evidence that GitHub is clear.
 *What is left is below.*
 
 **Open work as of 2026-12-04.** The pre-flight found two workflows that GitHub had stopped
-since 2 December (`pull_request_target`, now blocked on public repositories); #542 moves both
-to `pull_request` (under "On `main` since v1.18.87"). **Open, and it needs no work, only the
+since 2 December (`pull_request_target`, now blocked on public repositories); #542 (merged the
+same day, `b6c2bd620`) moves both to `pull_request` (under "On `main` since v1.18.87"). **Open, and it needs no work, only the
 next Dependabot pull request** (expected on Monday, 7 December): that Dependabot's update is
 approved again and that a patch update merges by itself. If it does not, the pull request's
 "Auto-approve Dependabot" run says why. Unreleased on `main`: #541 and #542, tests and CI
