@@ -636,7 +636,7 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
 
-**2026-12-03 (#541): the backend tests start an ordinary `pwsh`, not the Microsoft Store edition**
+**2026-12-03 (#541, `bdbf9fc3f`): the backend tests start an ordinary `pwsh`, not the Microsoft Store edition**
 (the owner: "fix issues with gates"). Six commit gates in a row were stopped as hung on the
 development PC between 16:30 and 23:03; the plan record of the two v1.18.87 updates waited for
 them. **Cause:** 19 test files start `pwsh`. In a shell that was started from the Store edition
@@ -663,6 +663,33 @@ the Store edition: "the tests would start the Store's pwsh"). Outside the reposi
 assistant's gate watchdog (`D:\tmp\sms-tools\gate-guarded.ps1`) starts the MSI `pwsh` as well.
 **Left as it is:** the Store edition on the PC (the owner's choice), and the two `pwsh` starts
 of the pre-commit hook.
+
+- **Measured after the entry was written** (two probes side by side, 23:19 to 00:09, each
+  starting one `pwsh` again and again; `D:\tmp\sms-tools\launch_probe.ps1`): the Store alias,
+  1,952 starts, three of them blocked before `CreateProcess` returned (222.7 s from 23:48:27,
+  14.4 s, and 861.5 s from 23:54:37); the MSI `pwsh`, 2,771 starts, the slowest 0.6 s. The
+  stalls come in periods: none in the first 29 minutes after the PC's restart.
+- **Merged 2026-12-04, 00:40 local** (squash; `main`'s tree is the gated one). `COMMIT_READY
+  -Quick` on the commit, started through the MSI `pwsh`, ran from 23:46 to 00:08, through the
+  two long stalls above: 46 batches, 2,606 passed of 2,652, the longest batch 125 s. CI: 37
+  checks passed, 9 skipped; backend 2,593 passed and 59 skipped, the 7 new tests among them
+  (on Linux too).
+- **A second reason for stopped gates, not fixed: the development PC is short of memory.** The
+  watchdog stopped two gates at its floor of 2,500 MB free (18:15 on 3 December, and 01:04 on
+  4 December in backend batch 38, a gate that had started with 4.3 GB free). Measured at
+  01:05, two hours after a restart and with no gate running: 29 of 32 GB in use; all programs'
+  private memory 7.1 GB; kernel pools 4.7 GB; **the Claude desktop app's Cowork VM
+  (`cowork-vm`, service `CoworkVMService`) holds 4,096 MB of physical memory** since 23:24:35
+  (Hyper-V's own counter; Task Manager shows about 0.6 GB of it, under `vmmem`). The rest is
+  shared and locked memory that no program accounts for. What to close before a gate is the
+  owner's choice; the floor stays.
+  **By 08:09 the idle PC had 1.6 GB available** (a seven-hour wait for 5.5 GB gave up).
+  Measured then: about 12.5 GB in use that no program, kernel pool, file cache or VM accounts
+  for. The hypervisor runs two partitions only (Windows and the Cowork VM); the VM's guest
+  reports 3.5 GB of its 4 GB as unused; graphics memory is not it (35 MB shared). 600 starts
+  of a short Python program moved the memory outside programs by 160 MB (an idle 45 s: 18 MB
+  the other way): not proven to stay, and at that rate too little to explain it. Naming the
+  holder needs an administrator's tool (RAMMap). A restart frees it (11 GB free after the last).
 
 ### In v1.18.87
 
