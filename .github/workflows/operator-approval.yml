@@ -1,7 +1,13 @@
 name: Require operator approval for operator scripts
 
+# `pull_request`, not `pull_request_target`: since 2 December 2026 GitHub blocks
+# `pull_request_target` in public repositories by default, and such a run ends
+# as "startup failure" before any job starts. Nothing here needs it: no secret
+# is used and no code of the pull request is run. For a pull request from a
+# fork the token is read-only, so the comment below is skipped with a warning;
+# the check still fails.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened, ready_for_review, labeled, unlabeled]
 
 jobs:

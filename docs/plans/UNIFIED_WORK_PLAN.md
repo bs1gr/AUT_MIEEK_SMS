@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.87
-**Last Updated**: December 3, 2026
+**Last Updated**: December 4, 2026
 **Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
@@ -635,6 +635,41 @@ The status records of v1.18.73 back to v1.18.67, and the release record of v1.18
 word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
+
+**2026-12-04 (#542): the two workflows that GitHub stopped start again, on `pull_request`**
+(found by the pre-flight; no decision needed). Since 2 December 2026 GitHub blocks the
+`pull_request_target` event in public repositories unless an Actions policy allows it. The
+repository's two workflows with that trigger ended as "startup failure", with no job at all,
+on both pull requests opened since: #540 (3 December, 07:14 UTC) and #541 (22:09 UTC). On #539
+(2 December, 13:14 UTC) both still ran; neither file had changed since November. **Evidence:**
+the run page names the reason, "GitHub restricts `pull_request_target` on public repositories
+by default. To allow the event trigger, configure an Actions policy." No check noticed: a run
+without a job reports nothing to the pull request. **What stood still:** "Auto-approve
+Dependabot" (`dependabot-auto.yml`: it approves Dependabot's minor and patch updates and lets
+the patch ones merge by themselves once CI passes) and "Require operator approval for operator
+scripts" (`operator-approval.yml`: it fails a pull request that changes `scripts/operator/`
+until the pull request carries the `operator-approved` label). Dependabot opened no pull
+request in those two days, so nothing was missed. **Fix:** both use `pull_request` now, as the
+examples in GitHub's own Dependabot guide do. A run that Dependabot triggers on `pull_request`
+gets a read-only token, which the job's `permissions` raise, and the Dependabot secrets
+instead of the Actions ones; the merge App's two secrets have been in both stores since
+October. **One difference, and what closes it:** with `pull_request` the workflow file is read
+from the pull request and not from `main`. A Dependabot bump of an action that this workflow
+uses would therefore start the new version with the merge App's key in reach before anyone
+has merged it. The job now leaves out pull requests whose branch starts with
+`dependabot/github_actions/`: a bump of GitHub Actions no longer gets the automatic approval
+(it was merged by hand before and still is; the administrator's merge needs no approval). For
+the operator check the same difference means that a pull request which changes
+`operator-approval.yml` itself runs its own version; it was never a required check. From a
+fork its comment is skipped (read-only token) and the check still fails. **Not taken:** an
+Actions policy that allows `pull_request_target` again (Settings → Actions → Policies). It
+switches off a protection that GitHub now sets by default: the owner's call. Tests
+(`test_workflows_avoid_pull_request_target.py`, 13; four fail on the old files): no workflow
+asks for the event, and a comment that names it does not count; the two workflows run on
+`pull_request`; the Dependabot job raises its token, runs only for Dependabot's own pull
+requests, not for a bump of GitHub Actions, and never fetches the pull request's code.
+**Proven only at the next Dependabot pull request** (the weekly ones come on Mondays, the next
+on 7 December): the approval, and for a patch update the merge by itself.
 
 **2026-12-03 (#541, `bdbf9fc3f`): the backend tests start an ordinary `pwsh`, not the Microsoft Store edition**
 (the owner: "fix issues with gates"). Six commit gates in a row were stopped as hung on the
@@ -4003,6 +4038,15 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-04.** The pre-flight found two workflows that GitHub had stopped
+since 2 December (`pull_request_target`, now blocked on public repositories); #542 moves both
+to `pull_request` (under "On `main` since v1.18.87"). **Open, and it needs no work, only the
+next Dependabot pull request** (expected on Monday, 7 December): that Dependabot's update is
+approved again and that a patch update merges by itself. If it does not, the pull request's
+"Auto-approve Dependabot" run says why. Unreleased on `main`: #541 and #542, tests and CI
+only, nothing for an installation. Nothing else is open that needs no decision. The paragraph
+that follows is the state of 2026-12-03, kept as it was.
 
 **Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539; the
 cloud VM runs it since 06:17 UTC on 3 December, and the Docker test install since 08:49 local

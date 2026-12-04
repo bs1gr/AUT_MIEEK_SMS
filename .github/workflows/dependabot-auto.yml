@@ -1,7 +1,13 @@
 name: "Auto-approve Dependabot"
 
+# `pull_request`, not `pull_request_target`: since 2 December 2026 GitHub blocks
+# `pull_request_target` in public repositories by default, and such a run ends
+# as "startup failure" before any job starts. A run that Dependabot triggers
+# gets a read-only GITHUB_TOKEN, which the job's `permissions` below raise, and
+# the Dependabot secrets instead of the Actions ones: the merge App's two
+# secrets are stored in both places.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize]
 
 permissions:
@@ -17,7 +23,16 @@ jobs:
       pull-requests: write
     # PR author, not github.actor: a human pushing to a Dependabot branch
     # must not get their change auto-approved.
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    #
+    # Not for GitHub Actions bumps. With `pull_request` this file is read from
+    # the pull request, so a bump of an action used below would start the new
+    # version with the merge App's key in reach before anyone has merged it.
+    # Those pull requests are merged by hand anyway (see "Decide whether to
+    # auto-merge").
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.actor == 'dependabot[bot]'
+      && !startsWith(github.head_ref, 'dependabot/github_actions/')
     steps:
       - name: Fetch Dependabot metadata
         id: metadata
