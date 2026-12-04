@@ -6,7 +6,8 @@
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
 v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
-and the Docker test install from its page.
+and the Docker test install from its page. **On `main` since, unreleased:** #541 and #542,
+tests and CI only, nothing for an installation (under "On `main` since v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
   17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
@@ -736,6 +737,10 @@ of the pre-commit hook.
   of a short Python program moved the memory outside programs by 160 MB (an idle 45 s: 18 MB
   the other way): not proven to stay, and at that rate too little to explain it. Naming the
   holder needs an administrator's tool (RAMMap). A restart frees it (11 GB free after the last).
+  **So does the owner's MSI clean-up** (4 December, 08:22: 6.6 GB came back at once, and the
+  gate that started a minute later ran through, never under 4.2 GB free). The two gates of
+  #542 the same morning started with 13.7 and 14.7 GB available and never went under 12.7 GB.
+  A gate wants about 5.5 GB available at its start.
 
 ### In v1.18.87
 
@@ -4056,8 +4061,13 @@ same day, `b6c2bd620`) moves both to `pull_request` (under "On `main` since v1.1
 next Dependabot pull request** (expected on Monday, 7 December): that Dependabot's update is
 approved again and that a patch update merges by itself. If it does not, the pull request's
 "Auto-approve Dependabot" run says why. Unreleased on `main`: #541 and #542, tests and CI
-only, nothing for an installation. Nothing else is open that needs no decision. The paragraph
-that follows is the state of 2026-12-03, kept as it was.
+only, nothing for an installation. Nothing else is open that needs no decision. **What this
+list still holds** (the closed todos 40, 54, 88 and 89 moved to the archive the same day):
+todo 58, where two of the owner's choices stand (PostgreSQL 14.18 on the NAS "for now", the
+two migration runners "keep deferred"); todo 65, fixed and seen, except that an uninstall
+answered "No" keeps the `.env` files (no uninstall since); todo 68, fixed, waiting to be seen
+at a real update of an installed SMS Lite. The paragraph that follows is the state of
+2026-12-03, kept as it was.
 
 **Open work as of 2026-12-03.** v1.18.86 is released (the top of this plan) with #539; the
 cloud VM runs it since 06:17 UTC on 3 December, and the Docker test install since 08:49 local
@@ -4161,45 +4171,6 @@ VM"); stage 3 was measured the same day, and PR 447 (the `/health` fix it found)
 since 07:54 UTC (the owner: "add the fix"; top of this plan).** What waits for the owner's
 word: the next release.
 
-54. **Nothing watches the cloud VM, and workflows that cannot run.**
-    `scheduled-production-health-check.yml` needs a self-hosted runner
-    (`[self-hosted, windows, production-lan]`); none is registered, its schedule is commented
-    out and it has no run on record. With it, six dispatch-only workflows have no run on record:
-    `reset-workflows.yml`, `archive-legacy-releases.yml`, `fetch-code-scanning-sarif.yml`,
-    `upload-sarif.yml` and `sync-installer-artifact.yml`; four files under
-    `.github/workflows/archive/` are inert (GitHub only runs the top level). Suggested: a cron
-    job on the VM that checks `/health` and mails through the SMTP settings the app already has;
-    delete the workflows that cannot run (owner's OK).
-    - **Done in #408 (2026-11-16, unreleased):** the bell notice for a failed backup, the
-      heartbeat for a monitoring service outside, and the five files that could not run
-      deleted. Not the cron job with mail: the VM has no mail settings, and a job on the VM
-      cannot report that the VM is down. The details are under "In v1.18.72".
-    - **Done 2026-11-16 with v1.18.72:** the owner created an account at healthchecks.io, the
-      address is in the VM's `.env`, and the first signal went out (the top of this document).
-      The owner confirmed in screenshots: the check up, period 1 hour and grace 1 hour, and
-      the service's test mail received (the top of this document).
-      The integration is assigned to the check ("1 of 1").
-    - **Done 2026-11-20 (owner: "fix 54 (c)" and "try it with my email account"):**
-      - **(c) Mail on the VM:** the home Brevo settings were copied into the VM's data volume
-        through `smtp_override.save()` inside the container, so the password was re-encrypted
-        with the VM's `SECRET_KEY`; it was never shown. The container was restarted and logged
-        "SMTP override settings loaded".
-      - The first test was refused by Brevo (`525 Unauthorized IP address`). The account only
-        accepts authorised IPs, and the owner authorised the VM's `141.147.0.14` from Brevo's
-        "Verify a new IP" e-mail. The second test was sent through
-        `EmailNotificationService.send_email`, and the owner received it.
-      - **(a) Real alarm:** a fail signal sent from the VM at 12:36 UTC and the ping at
-        12:38 UTC each brought an e-mail (DOWN, then UP); the owner received both.
-      - The runbook `docs/deployment/CLOUD_HOST_ORACLE.md` has a "Mail" section. It notes that
-        the ephemeral public IP now matters for mail: if it changes, the new address must be
-        authorised in Brevo.
-    - ~~**Left:** (a) nothing to set up; a real alarm was not tried.~~ (b) The five manual-only
-      workflows without a run on record stay, by the owner's choice: `reset-workflows.yml`
-      (removed 2026-11-30, the owner's choice with the housekeeping workflow),
-      `archive-legacy-releases.yml`, `fetch-code-scanning-sarif.yml`, `upload-sarif.yml`,
-      `sync-installer-artifact.yml`. ~~(c) No mail is configured on the VM: the activation
-      email of an approved account cannot be sent from there (the administrator gets the
-      notice "Activation email not sent").~~ Done 2026-11-20 (above).
 58. **Found on 2026-11-15 while releasing v1.18.70, and not fixed.**
     - ~~*A test run uses the backups folder of the tree it runs in.* Two tests in
       `test_control_endpoints.py` (`test_download_database_backup_success`,
@@ -4404,122 +4375,7 @@ word: the next release.
         **Closed by #410**, for the frontend as well, where the same rule was live.
 **Older entries that are still open** (they keep their numbers; the closed entries that
 stood between them are in part 2 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md),
-and 44 and 48 in its part 5):
-
-40. **A real Update install, end to end** (open since the v1.18.57 smoke test, 2026-10-13; todo 28) —
-    verified so far: the update check offers the published release on a frozen Lite and on Docker.
-    Never exercised: the Lite installer through UAC, the Docker host task, and the Android offer on
-    a device. Each needs an install one release behind a published one: v1.18.66 is now out, so a
-    PC on v1.18.65 can be updated to it.
-    - **Android half closed 2026-11-19 (owner):** an update on a phone one release behind the
-      published one was done on the owner's Android phone, and "works fine". **Still never
-      exercised:** the Lite installer through UAC and the Docker host task.
-    - **The owner, 2026-11-20 ("Test Lite after release"):** once v1.18.78 is published, Lite
-      v1.18.77 is installed on the dev PC into a folder of its own and updated from the app;
-      the owner clicks Yes at the UAC prompt. The Docker host task stays open.
-    - **Not possible as planned (2026-11-21):** the installer has one AppId, `DisableDirPage`
-      and `UsePreviousAppDir`, so a second install cannot have a folder of its own; on the dev
-      PC it would have replaced the owner's Docker test install (`C:\Program Files\SMS`,
-      v1.18.74, on a local SQLite file). Windows Sandbox is not installed. **The owner chose to
-      update that Docker install instead:**
-      - *The Control Panel's Update answered 403* (the owner, signed in as admin): v1.18.74's
-        Updates tab did not send the login token, and the Docker edition sees the browser on
-        the bridge address, so the Control API refused it. That is PR 441, released in
-        v1.18.75; a v1.18.74 Docker install cannot update itself from the page. The only other
-        way to start the host task is to write its request file, which the assistant's
-        permission check refused; the owner chose the installer by hand.
-      - *By hand, through UAC (the owner):* the published `SMS_Installer_1.18.78.exe` (digest
-        and signature checked first) over the Docker install: the UAC prompt named AUT MIEEK,
-        the wizard kept the Docker edition, and the installer rebuilt and started the
-        container itself. After: `install_metadata.txt` v1.18.78 from v1.18.74, image
-        `sms-fullstack:v1.18.78`, healthy, the same SQLite data, no ERROR line; the scheduled
-        task "SMS Update Watcher" registered again and running. In the browser the Updates tab
-        says "up to date, v1.18.78" with no 403; the log: "Control API access granted via
-        admin bearer token", the update check 200.
-      - **Still never exercised:** the host task itself (download, digest, signature, silent
-        install, rebuild from the page's request) and the Lite installer through UAC. The
-        Docker half can be done when v1.18.79 is out: that test install is now on a version
-        whose Update button works.
-    - **Lite half done 2026-11-21** (the owner: "replace the Docker test install at
-      C:\Program Files\SMS for a while", then "I'll open the folder by hand"), on the dev PC:
-      - *Before:* the Docker test install's `data`, `backups`, `config`, `logs` and `.env` were
-        copied to `D:\tmp\sms-lite-uac-test`, outside the repository (counts, sizes and the
-        `.env` hash checked). The owner's own SMS Lite folder in `AppData\Local` was renamed
-        aside, to be put back: its QNAP credentials file would have put a test install on the
-        shared database.
-      - *The Docker edition uninstalled* (UAC, the owner). At "delete the data folders?" the
-        answer was Yes: `data`, `backups`, `logs`, `config` and `.env` went (all of them are in
-        the copy). The database is in the `sms_data` volume, which an uninstall does not touch.
-      - *Lite v1.18.77 installed* from the published installer (digest = GitHub's, Authenticode
-        Valid, `2693C1B1…075D`), silently with `/EDITION=lite`: a fresh install in 23 s, on a
-        new local SQLite file, with a test administrator from `initial-admin.json` (removed at
-        the first start) and one marker student with a Greek name. Its update check offered
-        v1.18.78 (`update_method: installer`, the published SHA-256).
-      - *First Update* (the owner, from the Control Panel): "[WinError 5] … `_internal\artifacts`"
-        before the security prompt; fixed in PR 457 (under "In v1.18.79").
-      - *Second Update,* after the owner created `_internal\artifacts` by hand and gave Users
-        write access to it (test only; the assistant's permission check refused to do it): the
-        installer started at 15:29:32 (UAC, the owner), SMS Lite exited at 15:29:39, the
-        installer started it again at 15:30:28, and it answered as v1.18.78 at 15:30:35. Same
-        database file, migrations at head, the marker student intact, no other account. The
-        downloaded file is the published one (87,426,656 bytes, `e94ccc4d…ffdb`, signature
-        Valid).
-      - **Left:** the corrected download folder is proven by its tests only, until a release
-        that carries it updates to a later one; the Docker host task (with v1.18.79). Found on
-        the way: todos 65 to 68.
-      - **The owner's Docker test install put back the same day** (after PRs 457 and 458, the
-        owner: "commits first"). SMS Lite uninstalled (UAC, the owner, the data folders kept);
-        the copy's `data`, `backups` and `logs` put back by the assistant, `.env` and `config`
-        by the owner in Explorer (the install folder needs administrator rights); then the
-        published v1.18.78 installer, Docker edition, Local SQLite. The `.env` came out
-        byte-identical (its secret key kept) and the image was built from the cache. **A new
-        Docker install builds the image but does not start it** (its log: "Run .\DOCKER.ps1
-        -Start to launch"), and `DOCKER.ps1 -Start` needs administrator rights (it writes
-        `backend\.env`): the owner started it from SMS Manager. Healthy at 17:01:50 on v1.18.78
-        with `/data/student_management.db` from the `sms_data` volume (1 student, 26 courses),
-        migrations at head, no ERROR in its log, the host updater task running with a fresh
-        heartbeat. The owner's own SMS Lite folder was renamed back, unchanged; the copy that
-        held the `.env` was deleted.
-    - **Docker half run 2026-11-21** (the owner, from Control Panel → Updates on the test
-      install, v1.18.78 to v1.18.79):
-      - *The install worked.* The host task took the request at 23:02:39, downloaded the
-        release, checked its SHA-256 and signature and ran the installer silently as the Docker
-        edition (`install_metadata.txt` v1.18.79 from v1.18.78 at 23:03:45); the installer
-        registered and started the task again (23:03:52).
-      - *The rebuild did not:* `DOCKER.ps1 -Update` exited with code 64 at 23:03:53 and the
-        job's status file says `failed`; fixed in the entry under "In v1.18.80".
-        The owner started SMS from SMS Manager (23:05:10), which built `sms-fullstack:v1.18.79`
-        from the cache and started it (23:06:38): healthy, `/health` v1.18.79, the same SQLite
-        data (1 student, 26 courses), migrations at `e2b7c9d4a1f6`, the task's heartbeat fresh.
-      - *Todo 65 seen on this install:* the entry Settings → Apps runs is "Student Management
-        System v1.18.79" with `uninsv1.18.79.exe` (the file is there), and the setup log says
-        "Removed the old two-value uninstall key" for HKLM and HKCU (both gone).
-      - ~~**Left:** an update from the page that finishes by itself (from v1.18.80 to a later
-        one).~~ Run 2026-12-01, below.
-    - **The last step run 2026-12-01** (the owner, from Control Panel → Updates on the test
-      install, v1.18.80 to v1.18.83). Before it: Docker Desktop started by the assistant; the
-      test administrator's password was known to nobody, so the assistant reset it with the
-      bootstrap's break-glass path (`DEFAULT_ADMIN_FORCE_RESET`, run once in the container; the
-      owner's choice), and the owner set a new one at sign-in.
-      - *It finished, after one click.* The host task took the request at 11:52:23, downloaded
-        the release and checked its SHA-256 and signature. The installer then waited at its
-        upgrade question from 11:52:31 until the owner clicked Yes at 11:53:31 (#528 above).
-        After that, by itself: the install (`install_metadata.txt` v1.18.83 from v1.18.80 at
-        11:53:42), a backup before the update, the rebuild and the start; job `completed` at
-        11:55:24. `/health` v1.18.83, migrations at `e5c1a7d9b3f2`, the same data (1 student,
-        26 courses, 2 enrolments); the watcher started again by itself (11:55:26).
-      - *The page got it wrong:* "5 %, handed to the host task" all the way through, then
-        "Automatic update failed. Please run the installer manually" although the update had
-        succeeded (#529 above).
-      - **Left:** two updates from the page. First, v1.18.83 to the release that carries #528
-        and #529: no click, and "Updated to …" at the end (the timeline still stays at 5 %
-        until the app restarts, because v1.18.83's server answers it). Second, from that
-        release to a later one: the timeline follows the host task, and the rebuild runs without
-        a window (#531). Found on the way: todo 88. **v1.18.84 carries #528 to #531 (released
-        2026-12-02): the first of the two updates can be run now** (the owner, from Control
-        Panel → Updates on the test install).
-
-<!-- -->
+and 40, 44 and 48 in its part 5):
 
 65. **Uninstalling from Settings → Apps finds no uninstaller** (found 2026-11-21 by todo 40's
     Lite test). The script says `AppId={{B5A1E2F3-C4D5-6789-ABCD-EF0123456789}}`. In Inno Setup
@@ -4576,57 +4432,17 @@ and 44 and 48 in its part 5):
       leave SMS Lite closed. Instead "runas" stays, and a helper with the user's own rights
       starts SMS Lite again once the installer has finished. **Left:** seeing it in a real
       update (a release that carries it, updated to a later one).
-
-<!-- -->
-
-88. **Smaller things seen at todo 40's last step** (2026-12-01; no decision needed, not fixed).
-    - ~~*While an administrator's password change is pending,* the Control Panel says only
-      "Request failed with status code 403" (Updates, and its status every 5 s), not that the
-      password must be changed first. The server refuses that administrator's token on
-      purpose (`_admin_from_bearer` in `control_auth.py`), but its log then says "non-loopback
-      request without token", although the page sent one: it misled the diagnosis.~~ **Fixed
-      2026-12-01** (#530, under "On `main` since v1.18.83").
-    - ~~*The rebuild opens a console window* on the desktop of whoever is signed in
-      ("Updating SMS Application", PowerShell 7 as administrator), and its status symbols show
-      as `?` there. Harmless, but an update from the page should not need anyone to look at
-      it.~~ **Fixed 2026-12-01** (#531; hidden, so the symbols show nowhere). Proven only by
-      the second update from the page that carries it (todo 40).
-
-<!-- -->
-
-89. ~~**The change-password form hides the server's reason** (seen 2026-12-01 at todo 40's last
-    step, when the owner's two tries failed; read in the code on 2026-12-02; no decision needed).~~
-    **Fixed 2026-12-02** (under "In v1.18.85"): both points below.
-    - `AdminUsersPanel.tsx` (Control Panel → Maintenance → User Accounts → "Change Your
-      Password") reads `detail` or `message` of the answer, but the server puts its reason in
-      `error.message` (`error_handlers.py`). So a wrong current password, or a new password the
-      server refuses, shows only "Request failed with status code 400". `getErrorMessage` in
-      `utils/errorMessage.ts` already reads that shape.
-    - The form's own rules (`utils/passwordPolicy.ts`) accept the published default passwords
-      (`AdminPassword123!` and the like), which the server then refuses
-      (`is_published_default_password` in `routers_auth.py`): the form should say so before
-      sending.
-
-**Open design calls from the dark-theme work of 2026-10-07** (the owner's decision; the rest of
-that entry is in part 2 of the archive):
-
-- ~~**Still below 3:1 in every theme (design calls, owner's decision):** white text on the
-  Attendance Quick Actions "Present" (green-500, 2.3:1) and "Late" (yellow-500, 1.9:1)
-  buttons; the light footer (`text-gray-400`, 2.5:1); small `text-slate-400` and
-  `text-emerald-500` text on the dashboard (2.3–2.6:1).~~ **Fixed 2026-11-20 (the owner:
-  "Fix all four"):** at least 4.5:1 in all 32 combinations of theme and appearance (under "In v1.18.78"). Not issues: greyed calendar days
-  (disabled), the Operations section headings (audit false positive, checked visually), and
-  the Semester Archive "Preview" button (checked 2026-12-01 in a browser with test data: it is
-  dimmed only because it is disabled until a semester is chosen; then white on blue-600,
-  5.17:1, in all 16 combinations of light or dark and appearance, on
-  `/admin/semester-archive`).
+    - **The same update shows one more thing** (carried over from todo 40, which was closed
+      and moved to the archive on 2026-12-04): the corrected download folder of PR 457 is
+      proven by its tests only, until an installed SMS Lite that carries it (v1.18.79 or
+      later) updates itself to a later release.
 
 **Where the rest went (2026-11-15, todo 57).** The closed entries of this list, the notes that
 stood between them (the Tailwind 4 migration, the dependency rounds, the September and October
 follow-ups) and the dated sections from September 29 back to June 15, 2026 are in
 [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for word. A section this plan names and
 does not contain is there.
-On 2026-11-20 the closed todos 44, 48, 52, 53, 56, 57, 59, 60, 61, 62 and 64 went to part 5 of it, and the records of v1.18.73 back to v1.18.66 to part 4. Todo 63 followed on 2026-11-21, every point of it done, and todo 55 on 2026-11-22 (the owner: "yes, archive todo 55"). Todos 66, 67 and 69 to 74 followed the same day, all done (66, 67 and 69 to 72 released in v1.18.80, 73 and 74 on `main` since). Todo 50 followed the same day, its two optional chores settled by the owner. Todos 75 to 78, 80 to 85 and 87 followed on 2026-11-25, every point done and released in v1.18.81 or v1.18.82.
+On 2026-11-20 the closed todos 44, 48, 52, 53, 56, 57, 59, 60, 61, 62 and 64 went to part 5 of it, and the records of v1.18.73 back to v1.18.66 to part 4. Todo 63 followed on 2026-11-21, every point of it done, and todo 55 on 2026-11-22 (the owner: "yes, archive todo 55"). Todos 66, 67 and 69 to 74 followed the same day, all done (66, 67 and 69 to 72 released in v1.18.80, 73 and 74 on `main` since). Todo 50 followed the same day, its two optional chores settled by the owner. Todos 75 to 78, 80 to 85 and 87 followed on 2026-11-25, every point done and released in v1.18.81 or v1.18.82. Todos 40, 54, 88 and 89 followed on 2026-12-04, with the dark-theme design calls that closed this list (settled on 2026-11-20): 40 proven to the end on 2026-12-03 (the top of this plan), 54 with nothing left to do, 88 and 89 fixed and released in v1.18.84 and v1.18.85.
 
 ## 🗄️ Historical Archive (Feb–Aug 2026)
 
