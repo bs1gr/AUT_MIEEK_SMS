@@ -19,7 +19,7 @@ pypdf>=7.2.0,<7.3  # tests read the report PDFs with whitespace flattened: 7.2 p
 
 # Security constraints for development transitive dependencies
 filelock>=4.2.4  # 3.20.4–4.2.0 ReadWriteLock/SoftFileLock advisories
-virtualenv>=21.15.13  # Fixes PYSEC-2026-4013 activation-script injection
+virtualenv>=21.15.14  # Fixes PYSEC-2026-4013 activation-script injection
 wheel>=0.48.0
 werkzeug>=3.1.9
 keras>=3.15.1
