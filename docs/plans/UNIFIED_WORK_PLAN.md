@@ -7,8 +7,9 @@ assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
 v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
 and the Docker test install from its page. **On `main` since, unreleased:** #541 and #542,
-tests and CI only, and the `filelock` 4.3.3 and OpenTelemetry 1.45.3/0.66b3 pins of
-9 December (under "On `main` since v1.18.87").
+tests and CI only; #556 (`filelock` 4.3.3, the OpenTelemetry set moved together) and the pip
+updates of 9 December, #557, #544 (`cryptography` 51.0.1) and #546 (under "On `main` since
+v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
   17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
@@ -638,7 +639,7 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
 
-**2026-12-09: `filelock` 4.3.3 and the five OpenTelemetry pins moved together** (found by a
+**2026-12-09 (#556, `eaf135316`): `filelock` 4.3.3 and the five OpenTelemetry pins moved together** (found by a
 review of what is on `main` since v1.18.87; no decision needed). Two faults kept every pip pull
 request of 7 December red (#543 to #547), none of them caused by its own change:
 
@@ -658,6 +659,20 @@ request of 7 December red (#543 to #547), none of them caused by its own change:
 - **Checked:** a fresh Python 3.13 venv installs `requirements.txt` + `requirements-dev.txt`,
   `pip check` finds no broken requirement, and `pip-audit -r requirements.txt` reports no
   known vulnerability.
+- **Gate and CI:** `COMMIT_READY -Quick` in a clone, run on that fresh venv (the gate's
+  `-PythonRepo` pointed at a folder whose `.venv` is a junction to it, so the tests ran on the
+  new versions, not the main tree's): whole backend suite, 46 of 46 batches; 2,619 frontend
+  tests; 11 of 11 lint checks. On the pull request every check passed, `audit` and `pip-audit`
+  included (the Windows gate job 28 min 47 s). Merged 2026-12-09; `main`'s tree is the gated
+  one. CI on `eaf135316`: backend 2,606 passed and 59 skipped (9 min 12 s), frontend 2,440
+  tests in 184 files, E2E 77 passed.
+- **Afterwards:** `@dependabot rebase` on #543 to #547. Dependabot closed #545 and #547 and
+  replaced the group #543 with #557 (13 updates), which now carries the whole OpenTelemetry
+  set itself (1.46.1 and 0.67b1); #544 and #546 were rebased. All three were green (42
+  checks each) and merged by hand the same evening: #557 (`90d917b1b`), #544 (`2d0c461e5`,
+  `cryptography` 51.0.1, a major: its changelog was read first; the app uses only AES-GCM,
+  PBKDF2, HKDF and Fernet, which no 51.x change touches, and 51.0.1 fixes the two Fernet
+  regressions of 51.0.0) and #546 (`02277feac`, `keras>=3.16.0`, dev only).
 - **#542 is proven by the same batch:** on 7 December "Auto-approve Dependabot" ran on
   `pull_request` for every Dependabot pull request, with no "startup failure"; the six npm patch
   updates #549 to #554 were approved and merged by themselves (06:01 to 06:20 local), and
@@ -4084,12 +4099,11 @@ tree as evidence that GitHub is clear.
 **Open work as of 2026-12-09.** #542 is proven (under "On `main` since v1.18.87"): the
 Dependabot patch updates of 7 December were approved and merged by themselves. The pip pull
 requests of that day (#543 to #547) were red because of `filelock` 4.2.4's new advisories on
-`main` and the OpenTelemetry set split over three of them; the `filelock`/OpenTelemetry pull
-request of 9 December fixes both. **After its merge, with no decision needed:** ask
-`@dependabot rebase` on #544 (`cryptography` 51, a major: read its changelog before the
-merge) and #546 (`keras>=3.16.0`, dev only); wait for Dependabot to recreate #543 and merge
-it by hand (a group); #555 (npm group, 74 updates) waits for its own hand merge. Unreleased
-on `main`: #541, #542 and the `filelock`/OpenTelemetry pins. A release needs the owner's yes.
+`main` and the OpenTelemetry set split over three of them; #556 (`eaf135316`) fixed both, and
+the rebases that followed closed #545 and #547. #557 (the pip group that replaced #543),
+#544 (`cryptography` 51) and #546 (`keras`) are merged. **Open, with no decision needed:**
+#555 (npm group, 74 updates), merged by hand once green. Unreleased on `main`: #541, #542,
+#556 and the pip updates #557, #544 and #546. A release needs the owner's yes.
 The paragraph that follows is the state of 2026-12-04, kept as it was.
 
 **Open work as of 2026-12-04.** The pre-flight found two workflows that GitHub had stopped
