@@ -22,5 +22,5 @@ filelock>=4.3.0  # 30 advisories of 2026-12-06 fixed in 4.3.0
 virtualenv>=21.16.0  # Fixes PYSEC-2026-4013 activation-script injection
 wheel>=0.48.0
 werkzeug>=3.1.9
-keras>=3.15.1
+keras>=3.16.0
 orjson>=3.13.0  # CVE-2025-67221: No fix version listed, using latest
