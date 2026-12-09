@@ -2,41 +2,41 @@
 # This file is the one list: CI, the Docker image, the installers and Dependabot read it, and
 # pyproject.toml carries no copy. Development tools are in requirements-dev.txt.
 
-fastapi==0.165.0
+fastapi==0.165.2
 starlette==1.10.0
-uvicorn[standard]==0.54.0
-sqlalchemy==2.1.9
+uvicorn[standard]==0.55.0
+sqlalchemy==2.1.10
 psycopg[binary]==3.3.9
 cryptography==50.0.2  # CVE-2026-69247 fixed in 50.0.0
 pydantic==2.14.4
 email-validator==2.4.0
 python-multipart==0.0.34  # Dependabot #185-197 fixed in >=0.0.31
 openpyxl==3.1.5
-reportlab==5.1.2
-pydantic-settings==2.16.3
+reportlab==5.1.3
+pydantic-settings==2.16.4
 alembic==1.20.1
 psutil==7.2.2
 httpx==0.29.0
 requests==2.34.2
 slowapi==0.1.10
 fastapi-csrf-protect==1.0.7
-bcrypt==5.0.0  # password hashes (security/password_hash.py); old PBKDF2 rows are checked with hashlib
+bcrypt==5.1.0  # password hashes (security/password_hash.py); old PBKDF2 rows are checked with hashlib
 PyJWT==2.15.1  # Security fixes: CVE-2024-33663/33664/33665/33666 and 2026 JWT-algorithm-confusion CVEs
 docker==7.2.0
 prometheus-client==0.26.0
-opentelemetry-api==1.45.3
-opentelemetry-sdk==1.45.3
-opentelemetry-exporter-otlp==1.45.3
-opentelemetry-instrumentation-fastapi==0.66b3
-opentelemetry-semantic-conventions==0.66b3
+opentelemetry-api==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp==1.46.1
+opentelemetry-instrumentation-fastapi==0.67b1
+opentelemetry-semantic-conventions==0.67b1
 redis==8.2.0
 psycopg2-binary==2.9.13
-pandas==3.1.1
+pandas==3.1.2
 protobuf==7.36.2  # CVE-2026-0994 fixed since 6.x; opentelemetry-proto 1.45.1 allows <8.0
 apscheduler==3.11.3
 
 # Security constraints for transitive dependencies
 filelock==4.3.3  # 30 advisories of 2026-12-06 (GHSA-v72p-9mx4-gh3c and others) fixed in 4.3.0
-virtualenv==21.15.13  # Fixes PYSEC-2026-4013 activation-script injection
+virtualenv==21.16.0  # Fixes PYSEC-2026-4013 activation-script injection
 wheel==0.48.0
 werkzeug==3.1.9
