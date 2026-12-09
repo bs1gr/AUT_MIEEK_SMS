@@ -7,8 +7,9 @@ assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
 v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
 and the Docker test install from its page. **On `main` since, unreleased:** #541 and #542,
-tests and CI only; #556 (`filelock` 4.3.3, the OpenTelemetry set moved together) and the pip
-updates of 9 December, #557, #544 (`cryptography` 51.0.1) and #546 (under "On `main` since
+tests and CI only; #556 (`filelock` 4.3.3, the OpenTelemetry set moved together), the pip
+updates of 9 December, #557, #544 (`cryptography` 51.0.1) and #546, and the frontend's npm
+group #555 (74 updates, `vite` 8.4.1 and `axios` 1.22.0 among them; all under "On `main` since
 v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
@@ -673,6 +674,17 @@ request of 7 December red (#543 to #547), none of them caused by its own change:
   `cryptography` 51.0.1, a major: its changelog was read first; the app uses only AES-GCM,
   PBKDF2, HKDF and Fernet, which no 51.x change touches, and 51.0.1 fixes the two Fernet
   regressions of 51.0.0) and #546 (`02277feac`, `keras>=3.16.0`, dev only).
+- **The npm group #555 (`6bab6280b`, 74 updates), merged by hand the same evening** (19:36
+  local): `package.json` and `package-lock.json` of the frontend, nothing else (429 lines
+  added, 440 removed). 15 of the 74 are direct: `@hookform/resolvers`, `@tanstack/react-virtual`,
+  `axios` 1.22.0, `lucide-react`, `recharts` and `tailwind-merge` at run time; `vite` 8.4.1,
+  `@playwright/test`, `@vitejs/plugin-react`, `postcss`, `sharp` and four more in development;
+  the rest are in the lockfile only. All 46 checks that ran passed (13 skipped). E2E runs on a
+  pull request only with `[full-test]` in its title or the `requires:e2e` label, and a
+  Dependabot branch has neither, so the suite was dispatched by hand on the branch first
+  (`gh workflow run e2e-tests.yml --ref <branch>`: 77 passed). **CI on `6bab6280b` (`main`):**
+  CI/CD green in 19 min 21 s (22 jobs passed, 3 skipped); backend 2,606 passed and 59 skipped
+  (10 min 36 s), frontend 2,440 tests in 184 files, E2E 77 passed (the job 5 min 7 s).
 - **#542 is proven by the same batch:** on 7 December "Auto-approve Dependabot" ran on
   `pull_request` for every Dependabot pull request, with no "startup failure"; the six npm patch
   updates #549 to #554 were approved and merged by themselves (06:01 to 06:20 local), and
@@ -4100,11 +4112,15 @@ tree as evidence that GitHub is clear.
 Dependabot patch updates of 7 December were approved and merged by themselves. The pip pull
 requests of that day (#543 to #547) were red because of `filelock` 4.2.4's new advisories on
 `main` and the OpenTelemetry set split over three of them; #556 (`eaf135316`) fixed both, and
-the rebases that followed closed #545 and #547. #557 (the pip group that replaced #543),
-#544 (`cryptography` 51) and #546 (`keras`) are merged. **Open, with no decision needed:**
-#555 (npm group, 74 updates), merged by hand once green. Unreleased on `main`: #541, #542,
-#556 and the pip updates #557, #544 and #546. A release needs the owner's yes.
-The paragraph that follows is the state of 2026-12-04, kept as it was.
+the rebases that followed closed #545 and #547. Merged since: #557 (the pip group that
+replaced #543), #544 (`cryptography` 51), #546 (`keras`) and #555 (the frontend's npm group,
+74 updates, `6bab6280b`). **Nothing is open that needs no decision:** the pre-flight of 9
+December found no open pull request, no failed or "startup failure" run in the last 40, no open
+Dependabot or code-scanning alert, and `main`'s CI/CD and E2E green on `6bab6280b`. The next
+Dependabot batch is due on Monday, 14 December. Unreleased on `main`: #541, #542, #556 and the
+dependency updates #557, #544, #546 and #555. A release needs the owner's yes. What the list
+still holds is in the paragraph of 2026-12-04 below (todos 58, 65 and 68), unchanged. The
+paragraph that follows is the state of 2026-12-04, kept as it was.
 
 **Open work as of 2026-12-04.** The pre-flight found two workflows that GitHub had stopped
 since 2 December (`pull_request_target`, now blocked on public repositories); #542 (merged the
