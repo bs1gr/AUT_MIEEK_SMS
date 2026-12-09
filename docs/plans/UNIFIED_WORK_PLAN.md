@@ -1,13 +1,14 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.87
-**Last Updated**: December 4, 2026
+**Last Updated**: December 9, 2026
 **Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
 v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
 and the Docker test install from its page. **On `main` since, unreleased:** #541 and #542,
-tests and CI only, nothing for an installation (under "On `main` since v1.18.87").
+tests and CI only, and the `filelock` 4.3.3 and OpenTelemetry 1.45.3/0.66b3 pins of
+9 December (under "On `main` since v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
   17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
@@ -636,6 +637,31 @@ The status records of v1.18.73 back to v1.18.67, and the release record of v1.18
 word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
+
+**2026-12-09: `filelock` 4.3.3 and the five OpenTelemetry pins moved together** (found by a
+review of what is on `main` since v1.18.87; no decision needed). Two faults kept every pip pull
+request of 7 December red (#543 to #547), none of them caused by its own change:
+
+- **`pip-audit` fails on `main` itself since 6 December:** 30 advisories published that day
+  against `filelock` 4.2.4 (GHSA-v72p-9mx4-gh3c and 29 others; one fixed in 4.2.12, all in 4.3.0).
+  The scheduled "Backend Dependency Audit" of 6 December on `main` failed on it, and so did
+  the `audit` job of every pip pull request. `requirements.txt` pins `filelock==4.3.3` (out
+  since 4 December; 4.4.0 and 4.4.1 came out on 9 December, hours before) and
+  `requirements-dev.txt` raises its floor to `>=4.3.0`.
+- **The OpenTelemetry packages came in three pull requests that cannot install alone:** the
+  group #543 moves `opentelemetry-api`, `-sdk` and `-exporter-otlp` to 1.45.3, #545 moves
+  `opentelemetry-instrumentation-fastapi` and #547 `opentelemetry-semantic-conventions` to
+  0.66b3. `opentelemetry-sdk` 1.45.3 requires `opentelemetry-semantic-conventions==0.66b3`,
+  which requires `opentelemetry-api==1.45.3`, so pip refused each of the three ("ResolutionImpossible")
+  in the lint, security and gate jobs. All five move here at once. Dependabot then closes #545
+  and #547 as done, and recreates #543 without them.
+- **Checked:** a fresh Python 3.13 venv installs `requirements.txt` + `requirements-dev.txt`,
+  `pip check` finds no broken requirement, and `pip-audit -r requirements.txt` reports no
+  known vulnerability.
+- **#542 is proven by the same batch:** on 7 December "Auto-approve Dependabot" ran on
+  `pull_request` for every Dependabot pull request, with no "startup failure"; the six npm patch
+  updates #549 to #554 were approved and merged by themselves (06:01 to 06:20 local), and
+  "Require operator approval" ran on each.
 
 **2026-12-04 (#542, `b6c2bd620`): the two workflows that GitHub stopped start again, on `pull_request`**
 (found by the pre-flight; no decision needed). Since 2 December 2026 GitHub blocks the
@@ -4054,6 +4080,17 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-09.** #542 is proven (under "On `main` since v1.18.87"): the
+Dependabot patch updates of 7 December were approved and merged by themselves. The pip pull
+requests of that day (#543 to #547) were red because of `filelock` 4.2.4's new advisories on
+`main` and the OpenTelemetry set split over three of them; the `filelock`/OpenTelemetry pull
+request of 9 December fixes both. **After its merge, with no decision needed:** ask
+`@dependabot rebase` on #544 (`cryptography` 51, a major: read its changelog before the
+merge) and #546 (`keras>=3.16.0`, dev only); wait for Dependabot to recreate #543 and merge
+it by hand (a group); #555 (npm group, 74 updates) waits for its own hand merge. Unreleased
+on `main`: #541, #542 and the `filelock`/OpenTelemetry pins. A release needs the owner's yes.
+The paragraph that follows is the state of 2026-12-04, kept as it was.
 
 **Open work as of 2026-12-04.** The pre-flight found two workflows that GitHub had stopped
 since 2 December (`pull_request_target`, now blocked on public repositories); #542 (merged the

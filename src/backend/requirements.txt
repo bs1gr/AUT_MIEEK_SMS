@@ -24,11 +24,11 @@ bcrypt==5.0.0  # password hashes (security/password_hash.py); old PBKDF2 rows ar
 PyJWT==2.15.1  # Security fixes: CVE-2024-33663/33664/33665/33666 and 2026 JWT-algorithm-confusion CVEs
 docker==7.2.0
 prometheus-client==0.26.0
-opentelemetry-api==1.45.2
-opentelemetry-sdk==1.45.2
-opentelemetry-exporter-otlp==1.45.2
-opentelemetry-instrumentation-fastapi==0.66b2
-opentelemetry-semantic-conventions==0.66b2
+opentelemetry-api==1.45.3
+opentelemetry-sdk==1.45.3
+opentelemetry-exporter-otlp==1.45.3
+opentelemetry-instrumentation-fastapi==0.66b3
+opentelemetry-semantic-conventions==0.66b3
 redis==8.2.0
 psycopg2-binary==2.9.13
 pandas==3.1.1
@@ -36,7 +36,7 @@ protobuf==7.36.2  # CVE-2026-0994 fixed since 6.x; opentelemetry-proto 1.45.1 al
 apscheduler==3.11.3
 
 # Security constraints for transitive dependencies
-filelock==4.2.4  # GHSA ReadWriteLock/SoftFileLock side-file + oplock fixes (3.20.4–4.2.0 affected)
+filelock==4.3.3  # 30 advisories of 2026-12-06 (GHSA-v72p-9mx4-gh3c and others) fixed in 4.3.0
 virtualenv==21.15.13  # Fixes PYSEC-2026-4013 activation-script injection
 wheel==0.48.0
 werkzeug==3.1.9

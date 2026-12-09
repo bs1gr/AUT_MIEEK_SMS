@@ -18,7 +18,7 @@ types-requests>=2.33.0.20261030
 pypdf>=7.2.0,<7.3  # tests read the report PDFs with whitespace flattened: 7.2 prints a table row on one line
 
 # Security constraints for development transitive dependencies
-filelock>=4.2.4  # 3.20.4–4.2.0 ReadWriteLock/SoftFileLock advisories
+filelock>=4.3.0  # 30 advisories of 2026-12-06 fixed in 4.3.0
 virtualenv>=21.15.13  # Fixes PYSEC-2026-4013 activation-script injection
 wheel>=0.48.0
 werkzeug>=3.1.9
