@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.87
-**Last Updated**: December 9, 2026
+**Last Updated**: December 13, 2026
 **Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
@@ -9,8 +9,8 @@ v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below
 and the Docker test install from its page. **On `main` since, unreleased:** #541 and #542,
 tests and CI only; #556 (`filelock` 4.3.3, the OpenTelemetry set moved together), the pip
 updates of 9 December, #557, #544 (`cryptography` 51.0.1) and #546, and the frontend's npm
-group #555 (74 updates, `vite` 8.4.1 and `axios` 1.22.0 among them; all under "On `main` since
-v1.18.87").
+group #555 (74 updates, `vite` 8.4.1 and `axios` 1.22.0 among them), and #558 (the unused
+`orjson` pin removed; all under "On `main` since v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
   17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
@@ -639,6 +639,21 @@ The status records of v1.18.73 back to v1.18.67, and the release record of v1.18
 word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
+
+**2026-12-13 (#558): the unused `orjson` pin is gone from `requirements-dev.txt`** (found by the
+pre-flight of 13 December; the owner: "do all recommended"). The scheduled "Backend Dependency
+Audit" on `main` failed at 00:19 UTC on four advisories of 8 to 10 December against `orjson`
+3.13.0 (GHSA-x24x-6cph-g679, GHSA-8w9h-qcf8-jg86, GHSA-xx49-6mph-j9xm, GHSA-gxwc-9pfr-x84p:
+memory faults in the compact serializer and in `orjson.loads()`). No release fixes them: 3.13.0
+of 7 October is still the newest, so Dependabot raised no alert and no update can clear it.
+
+- **Nothing uses `orjson`:** no import under `src/`; no installed package requires it (only
+  mypy's optional `faster-cache` extra, which is not installed); the Docker image and the
+  installer never install `requirements-dev.txt`. So the line goes, instead of ignoring the
+  four IDs in the audit. If something needs `orjson` later, take a release that fixes them.
+- **Checked:** the gate venv (`D:\tmp\sms-gate-venv`) without `orjson`: `pip check` finds no
+  broken requirement, and `pip-audit -r requirements.txt -r requirements-dev.txt` reports no
+  known vulnerability. The gate below ran on that venv.
 
 **2026-12-09 (#556, `eaf135316`): `filelock` 4.3.3 and the five OpenTelemetry pins moved together** (found by a
 review of what is on `main` since v1.18.87; no decision needed). Two faults kept every pip pull
@@ -4107,6 +4122,13 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-13.** The pre-flight of 13 December found no open pull request, no
+open Dependabot or code-scanning alert, and `main`'s CI/CD and E2E green on `e0aa17942`, but
+the scheduled "Backend Dependency Audit" red on four new `orjson` advisories with no fix. #558
+removes the unused pin (under "On `main` since v1.18.87"). The next Dependabot batch is due on
+Monday, 14 December. Unreleased on `main` as of 9 December below, plus #558. A release needs the
+owner's yes; todos 58, 65 and 68 are unchanged (the paragraph of 2026-12-04).
 
 **Open work as of 2026-12-09.** #542 is proven (under "On `main` since v1.18.87"): the
 Dependabot patch updates of 7 December were approved and merged by themselves. The pip pull
