@@ -6343,7 +6343,7 @@ The records of v1.18.65 down to v1.18.51, and of the work between them, are in p
 [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), unchanged.
 
 
-## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04)
+## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04; 58, 65 and 68 on 2026-12-14)
 
 44. **Cloud host: deploy the backend on Oracle Always Free, keeping today's setup as the backup**
     (owner approved todo 19's proposal on 2026-11-12) — Oracle Always Free, home region
@@ -7655,3 +7655,297 @@ that entry is in part 2 of the archive):
   dimmed only because it is disabled until a semester is chosen; then white on blue-600,
   5.17:1, in all 16 combinations of light or dark and appearance, on
   `/admin/semester-archive`).
+
+58. **Found on 2026-11-15 while releasing v1.18.70, and not fixed.**
+    - ~~*A test run uses the backups folder of the tree it runs in.* Two tests in
+      `test_control_endpoints.py` (`test_download_database_backup_success`,
+      `test_list_database_backups_includes_sql`) write a file into `backups/database`, and the
+      semester-archive tests use `backups/semester_archives/.staging`. They remove what they
+      create, and no backup was touched (seen on the dev PC: the folder's time changed during
+      the release run, its 26 files did not). The tests should get a temporary `BACKUPS_DIR`;
+      several modules read it once at import (`routers_adminops`, `database_manager`). The
+      same class of problem as the schedulers and the mail settings, fixed in #392.~~
+      **Closed by #409.**
+    - ~~*The shared database runs PostgreSQL 14.18; CI's PostgreSQL service and the release checks
+      use 16.* The v1.18.70 upgrade was repeated on 14 before the cloud host was updated. CI
+      should test the version in use, or both.~~ **Closed by #409** for CI (14 for the
+      suite, the round trip on 16 as well). The release checks on this PC use whichever scratch
+      container the check needs.
+    - ~~*The notification components do not share state.* The bell, the dropdown and every item
+      call `useNotifications` and each gets its own copy, so marking an item as read does not
+      change the dropdown's list or the bell's count until they next fetch. (The Socket.IO
+      events were meant to keep them in step; nothing ever sent one.) A shared store or context
+      would.~~ **Closed by PR 411** (one state in the hook's module; the "View all" window
+      included).
+    - ~~*The native WebSocket endpoint has no client.* `/api/v1/notifications/ws` and
+      `services/websocket_manager.py` work and are tested; `services/notificationWebSocket.ts`
+      in the frontend is used by nothing but its own test. Use it or remove both (owner's call).~~
+      **Removed, both sides** (owner 2026-11-20: "do recommended"; under "In v1.18.78").
+    - ~~*Both notification guides describe things the application does not have* (an
+      administration panel, WebSocket settings, delivery dashboards). #391 corrected the
+      delivery description at the top of each; the rest is as written in January 2026.~~
+      **Closed by PR 414:** both rewritten from the code and checked in a running copy.
+    - ~~*`schedule_cleanup_task("hourly")` would run every minute* (`"*/1"` in the minute field of
+      `maintenance_scheduler.py`). Only `"daily"` is ever asked for.~~ **Closed by #409.**
+    - *Installs older than v1.18.70 on the shared database:* such a build answers with an
+      error when it saves a second rating for a slot that has one (the note is now in the
+      status record of v1.18.70, part 4 of the archive). The owner's `sms-app` container on
+      the dev PC is not one of them: it is a test install on a local SQLite file, on v1.18.80
+      since 2026-11-22 (on v1.18.79 from 2026-11-21, updated from the page, todo 40).
+    - ~~*"Slow query" warnings on the cloud host.* `db/query_profiler.py` warns about every
+      statement over 100 ms; the database is 65 ms away, so the health check's own catalogue
+      query warns every 30 seconds (13 of the 15 warnings in the VM's first five minutes on
+      v1.18.70). Now that the log works, that buries real warnings. The threshold should be a
+      setting, raised in `docker-compose.cloud.yml`.~~ **Closed by #409** (on `main`; the VM
+      gets it with its next update).
+    - ~~*The query profiler never forgets.* It appends one record per statement to a list for the
+      life of the process (read by the diagnostics router, emptied only by its reset endpoint).
+      On a server that stays up for weeks that is a slow leak; it should keep the last few
+      thousand.~~ **Closed by #409** (the VM gets it with its next update).
+    - **Removed** (owner 2026-11-20: "do recommended"; the setup now stops with a message
+      naming `RUN_E2E_ISOLATED.ps1`). As it was: ~~*The E2E auto-start cannot start a backend, and leaves a dead process behind.* Outside
+      CI, when nothing answers at the API address, `playwright-global-setup.ts` starts
+      `python -m uvicorn backend.main:app --port <port> --reload` detached, with the frontend
+      folder as its working directory. `backend` cannot be imported from there (it lives under
+      `src`), so uvicorn's reloader waits for ever with the port bound and nothing serving,
+      and nothing stops it: the teardown only deletes the accounts a run created. Two of
+      them, from runs of `report-workflows.spec.ts` against an address nothing listens on
+      (the check for #390), sat on port 8019 for nearly five hours and kept a folder of an
+      isolated copy in use; no database was involved. It should not be repaired as it is:
+      started from the main checkout's `src`, the backend would read `backend/.env`, which on
+      the dev PC points at the shared database, and the E2E suite would create its accounts
+      there. Better to remove the auto-start and fail with a message that says how to start
+      an isolated backend (the owner's call).~~
+    - ~~*The gate's Markdown auto-fix can turn text into a heading without saying so.* A wrapped
+      line that begins with a PR number (`#378, …`) is "corrected" by `markdownlint --fix`
+      (rule MD018, no space after the hash) to `# 378, …`, a level-1 heading. It happened to
+      three lines of this document on 2026-11-13. `COMMIT_READY` lists the files its auto-fix
+      rewrote by comparing line counts with `HEAD`, so a rewrite of a line that is already part
+      of the commit is not listed. The rule should be off (a `#378` at the start of a line is
+      plain text in Markdown) and the list should compare contents.~~ **Closed by #395.**
+    - *Found on 2026-11-16 with the backup work (#407), and not fixed:*
+      - ~~*A translation that reads the same as its key is shown as the key.* `t()` in
+        `LanguageContext.tsx` takes a value equal to the key's last part for "not found", so
+        `utils.created` ("created") showed as `utils.created:` in English. `updated`,
+        `warnings` and `errors` in `en/utils.js` are the same case. The backup list got a key
+        of its own; `t()` should ask i18next whether the key exists.~~ **Closed by PR 411**
+        (it asks; the scan found 27 such English texts, not four).
+      - ~~*`hideLegacyDatabaseTools` shows the tools.* `DevToolsPanel` reads the prop as
+        "visible"; the Control Panel passes it and gets them shown, which is what the page
+        needs. The name is the wrong way round.~~ **Closed by PR 411**
+        (`showLegacyDatabaseTools`).
+      - ~~*Two backup folders.* The Database panel keeps its own backups in
+        `BACKUPS_DIR/postgres` (`pg_dump --clean` where it is installed), apart from Manage
+        Backups (`BACKUPS_DIR/database`); the automatic backup's retention does not look there.~~
+        **Done 2026-11-20 on the owner's word** ("make that panel use the same encrypted backup
+        as everything else"): the files there were also unencrypted. Under "In v1.18.78".
+      - ~~*No backup before a migration.* An update that changes the database leaves every
+        earlier PostgreSQL backup restorable only with the earlier release. A backup made by
+        the application right before it applies a migration would close that gap (the rows
+        the v1.18.70 migration changed were saved by hand).~~ **Done 2026-11-20** (under "In v1.18.78"): both runners make one, and a failed one stops the migration.
+      - ~~*`/admin/restore-encrypted-backup` has no caller any more* (the page restored through
+        it until #407). Remove it or keep it (the owner's call).~~ **Removed** (owner
+        2026-11-20).
+      - *The Control API trusts the machine the server runs on* (`control_auth`, rule 3: with
+        no `ADMIN_SHUTDOWN_TOKEN`, a request from the same machine needs no login). That is by
+        design for a PC's own tools, and through Docker and on the cloud VM every request
+        arrives from outside and is checked (a teacher gets 403, seen in the smoke test). But
+        with SMS Lite, or a server run from source, the browser is on the same machine: anyone
+        at that PC can list, make and restore backups, signed in as a teacher or not at all.
+        On a PC that uses the shared database, that includes restoring over it. Such a PC
+        also holds the database password, so this is not a new way in; whether Lite should
+        ask for an administrator there is the owner's call. **Decided 2026-11-20 ("do
+        recommended"):** backup, restore and the backup list ask for a signed-in
+        administrator also from the PC itself; start, stop and restart keep the PC's trust
+        for its own tools. The page side (the two sections hidden from teachers) is under "In v1.18.78"; the server side is the entry above it there (19 endpoints).
+      - ~~*A replacement PostgreSQL should be of the same kind as the lost one.* The shared
+        database runs a Debian-based server, the scratch ones here are Alpine-based: both
+        report the collation `en_US.utf8`, and they sort text differently (seen in the restore
+        drill). The data restores identically; lists sorted by name would come out in another
+        order.~~ **Closed 2026-11-20:** nothing to change in the code; the restore guide
+        (`docs/admin/BACKUP_AND_RESTORE.md`, "Restoring") says it.
+      - ~~*Readable copies left by older builds.* Nothing removes the `backup_….db` files that
+        builds up to v1.18.70 left next to encrypted SQLite backups on Windows (see "In
+        v1.18.71"). A clean-up at startup would have to be sure a file is such a leftover (it
+        has an `.enc` twin of the same name) before deleting it.~~ **Done 2026-11-20** (under
+        "In v1.18.78"; on this PC they had already gone with the pre-13-November
+        copies).
+    - *Found on 2026-11-16 with #409, and not fixed:*
+      - **The shared database's PostgreSQL is past its end of life (the owner's call).** The
+        PostgreSQL project supports a major version for five years; 14 came out on 2021-09-30
+        and its last release, 14.25, on 2026-11-12. The server on the NAS reports 14.18, seven
+        minor releases behind and now on a branch that gets no more security fixes. It is
+        reachable only inside the home network and the tailnet, which limits who could use a
+        flaw. The application's side is already tested on both 14 and 16.
+        **Corrected the same night, after the owner showed the container in Container
+        Station:** it is not "a minor update: same data folder, a restart", as first written
+        here. (1) The image is `arm32v7/postgres:14-bullseye`, and that tag was last pushed on
+        2025-07-22 and stays at 14.18: pulling it again changes nothing. 14.25 exists only on
+        the newer Debian bases (`14-bookworm`, `14-trixie`), as do 16 and 17. (2) The NAS uses
+        32K memory pages, on which most images do not start (exit 139; `postgres:16-alpine`
+        and every Python image in November 2025, `postgres:16` on Debian never tried).
+        `docs/deployment/qnap/TS-431P3-DEPLOYMENT-ATTEMPT-SUMMARY.md` still says PostgreSQL
+        cannot run on it at all; one has since March 2026. (3) The running container's data
+        path (`/var/lib/postgresql/data`) is not the one in
+        `docker-compose.qnap.postgres-only.yml` (`…/data/pgdata`), so the file in the
+        repository is not what it was made from.
+        **Tried by the owner the same night, without touching the database** (two throwaway
+        containers, no port, no volume): `arm32v7/postgres:14-bookworm` and
+        `arm32v7/postgres:17-bookworm` both stop at once with `libc.so.6: ELF load command
+        address/offset not page-aligned`. So on this NAS the official images end with what
+        the bullseye base had in July 2025, and no pull will ever bring 14.25 or a supported
+        version. What is left, all the owner's call: (a) stay on 14.18, which is what was
+        recommended for now: the server answers only inside the home network and the
+        tailnet, to clients that hold its password, it is backed up daily off the NAS and a
+        restore was proven; (b) an image built by us on the bullseye base (14.25, or 17 from
+        source), which is untried, has to be rebuilt for every later fix, and sits on a
+        Debian release that is itself out of support; (c) the database on other hardware
+        (the cloud VM, or a small always-on machine with ordinary 4K pages), which is the
+        real answer whenever the NAS's role is reconsidered.
+        **Decided by the owner, 2026-11-17: "staying on 14.18 for now".** The two test
+        containers are deleted.
+      - ~~*The diagnostics summary calls every busy table an "N+1 pattern".* The profiler counts
+        statements per table since the start, and `detect_n_plus_one` warns about any table
+        with more than five. On a server that has run for an hour that is every table, and
+        each call of `/diagnostics/queries/summary` or `/patterns` writes one warning per
+        table (six on a scratch server after a login and two pages). A real detector would
+        count per request.~~ **Closed by PR 412** (it counts per request, and writes no
+        warning).
+    - *Found on 2026-11-17 with PR 412, and not fixed:*
+      - **Removed, endpoint and service method** (owner 2026-11-20; its average also ignored
+        the course's evaluation rules). As it was: *One real N+1, in an endpoint no page calls.*
+        `GET /analytics/course/{id}/students-comparison` reads `grades` once per enrolled
+        student, and `students` once per student who has grades (15 and 0 on the scratch
+        server; a class of 25 on the cloud VM would be 25 to 50 round trips of 65 ms). The
+        frontend has no caller. One query for each would do, or the endpoint goes (the
+        owner's call). It is the only entry the new detector gave over all 102 `GET`
+        endpoints, with 15 students.
+      - ~~*`GET /admin/debug-processes` has no caller either.* It lists what the old
+        "stop the dev server" control would kill. It answers again since PR 412; whether it
+        stays is the owner's call.~~ **Removed** (owner 2026-11-20).
+      - *Two migration runners that are near copies.* `backend/run_migrations.py` (the Docker
+        entrypoint, the command-line tools) and `backend/scripts/migrate/runner.py` (the
+        server, SMS Lite) differ in a few lines. PR 412 gave them one function for the log
+        folder; the rest is still twice. **Read again on 2026-11-20, not merged:** one
+        difference is meaningful. The entrypoint's runner takes "can't locate revision" (a
+        database a newer release migrated) as success, so a Docker container still starts on
+        the shared database after a rollback or beside a newer install. The server's runner
+        reports it as a failure, and the lifespan then skips seeding the role defaults, which
+        keeps older code from writing old roles back into a newer database. A merge needs a
+        result with three outcomes (applied, database newer, failed) and each caller's choice
+        kept; it touches the start of every edition, so it waits for a release cycle of its own.
+        **The owner, 2026-11-20 ("Keep deferred"): not done unless the two drift apart.**
+      - ~~*A test run writes into the `logs/` of the tree it runs in.* The tests that run the
+        migrations append to `logs/migrations.log` (104 KB in a clone after five test
+        files). The same class as the backups folder that PR 409 moved to a temporary one.~~
+        **Done 2026-11-20** (`SMS_LOG_DIR`, under "In v1.18.78"; it was also
+        `app.log` and the frontend logs).
+      - ~~*SMS Lite's last resort was never seen working in a packaged build.* Since PR 412 it
+        stops whatever holds port 8000 again when that does not answer Lite's shutdown
+        request, which is what the code was written to do; on the dev PC that includes a
+        development server on port 8000. Worth one look in the next smoke test of the
+        packaged Lite.~~ **Looked 2026-12-01, found two faults, fixed the same day** (under
+        "On `main` since v1.18.83"): it failed after a closed connection, and a second start
+        left no copy running. It now stops only a hung SMS Lite (the owner's choice), so a
+        development server on port 8000 is left alone.
+      - ~~*The gate's "changed tests only" rule can pass a commit on one test file.* In `-Quick`
+        mode `COMMIT_READY` (`Invoke-TestSuite`) runs only the changed backend test files when
+        its pattern finds any, whatever else the commit changes (source files, `conftest.py`).
+        The pattern asks for `test_` twice in the path, so it matched none of the 166 test
+        files and every Quick gate ran the whole suite, until a new file of #409 was first
+        named `test_test_run_…`: that gate ran the one file, in 89 seconds, and passed. The
+        suite was then run in full by hand (56 batches, 1,607 passed), the file renamed, and
+        the gate run again. To fix: the changed tests alone only when every changed backend
+        file is a test file, otherwise the whole suite; and a pattern that means what it says.~~
+        **Closed by #410**, for the frontend as well, where the same rule was live.
+    - **Closed 2026-12-14** (the owner: "go for todos 58, 65 and 68"): nothing in it needs work.
+      Its two open items are the owner's decisions and stand: PostgreSQL 14.18 on the NAS
+      ("staying on 14.18 for now", 2026-11-17) and the two migration runners ("Keep deferred",
+      2026-11-20: not done unless they drift apart). They have not drifted: since 2026-11-20 only
+      #451 and #452 touched them; #451 added the same backup before migrating to both, and #452
+      changed `migrations_log_dir` in `runner.py`, which `run_migrations.py` imports. The note on
+      installs older than v1.18.70 needs no work: every known installation (the cloud VM, the
+      Docker test install) runs v1.18.87.
+
+65. **Uninstalling from Settings → Apps finds no uninstaller** (found 2026-11-21 by todo 40's
+    Lite test). The script says `AppId={{B5A1E2F3-C4D5-6789-ABCD-EF0123456789}}`. In Inno Setup
+    `{{` is a literal `{` but `}}` stays `}}`, so Inno registers every installation under
+    `…\Uninstall\{B5A1E2F3-…-EF0123456789}}_is1` (its log: "Creating new uninstall key:
+    …}}_is1"). The script's own code uses `{#MyAppId}_is1`, with one brace: another key.
+    - Every lookup there (an existing installation's place, its version, its uninstall command)
+      reads a key Inno never wrote.
+    - The step that renames `unins000.exe` to `unins<version>.exe` writes the new name into that
+      other key, in HKLM and in HKCU. The real entry, the one Settings → Apps runs, keeps
+      `"C:\Program Files\SMS\unins000.exe"`, a file that is gone after the rename. Seen on the
+      dev PC after a fresh v1.18.77 install and its update to v1.18.78. The uninstall of the
+      owner's Docker install the same day worked only because it was started from
+      `uninsv1.18.78.exe` directly.
+    - **Not to be changed:** the AppId itself (every installation is registered under it).
+      Suggested: the code uses the key Inno writes (`{#MyAppId}}_is1`), only in the root Inno
+      uses, and removes the two-value leftovers of the other key. Proven only by an installer
+      built from it and installed over an existing installation; the v1.18.79 update of the
+      Docker test install (todo 40) shows it, if it ships in v1.18.79.
+    - **Also in the uninstaller:** it deletes the `.env` files even when the answer is "keep
+      the data". `[UninstallDelete]` lists `{app}\.env`, `backend\.env` and `frontend\.env`,
+      and those run whatever the answer, while the question says No keeps "the settings (the
+      config folder and the .env files)". Read in the script, not seen: on 2026-11-21 the
+      answer was Yes.
+    - **Done 2026-11-21** (the entry under "In v1.18.79"): the code uses the key
+      Inno writes, HKCU is left alone, the old two-value keys are removed, and No keeps the
+      settings. ~~**Left:** seeing it on a real installation, at the next release's update of
+      the Docker test install (todo 40).~~ **Seen 2026-11-21** at that update (v1.18.78 to
+      v1.18.79, todo 40): the entry names `uninsv1.18.79.exe`, which exists, and both
+      two-value keys are gone. Not seen: No keeping the `.env` files (no uninstall since).
+    - **Seen and closed 2026-12-14** (the owner: "go for todos 58, 65 and 68"; a guided test on
+      the development PC, the owner clicking, Docker Desktop off). The Docker test install
+      (v1.18.87) was uninstalled from Settings → Apps, both questions answered No. All three
+      `.env` files (root, `backend`, `config`) and `install_metadata.txt` stayed, byte for byte,
+      and so did `data` (the update installers and status files), the 93 backups and the 7 logs.
+      Only the installer's own files went: the `config` templates, `data\placeholder.txt`, and the
+      update watcher's heartbeat (`update-watcher.ps1` removes it when its task is removed). The
+      uninstall entry was gone. The published v1.18.87, installed again over the kept folder the
+      same night (Docker edition), found it all: `/health` healthy on the same `sms_data`
+      volume. The one change was `backend\.env`'s `SECRET_KEY`, which `DOCKER.ps1`'s install step
+      sets to `config\.env`'s (its log: "Updating backend SECRET_KEY to match").
+
+68. **After its own Update, SMS Lite probably runs with administrator rights** (found
+    2026-11-21 during todo 40's Lite test).
+    - SMS Lite starts the installer with ShellExecute "runas" (`_launch_installer_elevated` in
+      `maintenance.py`), so Setup starts elevated. The installer then starts SMS Lite again
+      with `runasoriginaluser`. Inno Setup cannot honour that flag when another process
+      started Setup elevated: the program then runs as the elevated user.
+    - Evidence: the SMS Lite that the installer started at 15:30:28 created
+      `_internal\backend\exports` under "Program Files". The two earlier starts without
+      administrator rights (15:12 and 15:28) did not. The process's own elevation was not
+      read before it was removed.
+    - What it means: on an administrator's own account, a server on port 8000 with
+      administrator rights until the next start. On a standard account where someone typed an
+      administrator's password at UAC, SMS Lite would come back as that administrator, with
+      that account's empty data folder.
+    - The installer's manifest is `asInvoker`: started without "runas", Setup raises its own
+      rights and keeps the user's for `runasoriginaluser`. Suggested: start it with "open".
+      First re-check the comment in `maintenance.py` that CreateProcess failed with
+      ERROR_ELEVATION_REQUIRED, then check the restart in a real update.
+    - **Done 2026-11-21 another way** (the entry under "In v1.18.79"): "open"
+      would show the UAC prompt only after SMS Lite had already set its exit, so a No would
+      leave SMS Lite closed. Instead "runas" stays, and a helper with the user's own rights
+      starts SMS Lite again once the installer has finished. **Left:** seeing it in a real
+      update (a release that carries it, updated to a later one).
+    - **The same update shows one more thing** (carried over from todo 40, which was closed
+      and moved to the archive on 2026-12-04): the corrected download folder of PR 457 is
+      proven by its tests only, until an installed SMS Lite that carries it (v1.18.79 or
+      later) updates itself to a later release.
+    - **Seen 2026-12-14, fixed again, and closed** (the owner: "go for todos 58, 65 and 68"; the
+      entry under "On `main` since v1.18.87"). The published v1.18.86 SMS Lite, started from the
+      Start menu without administrator rights and updated from its page to v1.18.87: the
+      installer went to the profile's `updates` folder (PR 457 seen working), and SMS Lite never
+      came back. PR 460's helper died at once: Windows PowerShell started with `DETACHED_PROCESS`
+      (no console) exits with code 0 and runs nothing, so no release up to v1.18.87 starts SMS Lite
+      again after its own Update; the user does. #559 starts it with `CREATE_NO_WINDOW`. The same
+      test found that Setup's "launch" on its last page started SMS Lite with administrator
+      rights (`runascurrentuser`, the same fault as this entry's); #559 makes it
+      `runasoriginaluser`. Both seen working with an installer built from #559 on the
+      development PC (test only, labelled v1.18.86, deleted afterwards): the SMS Lite that Setup
+      started ran without administrator rights, and after its Update to the published v1.18.87
+      the helper logged its three steps and started SMS Lite again without administrator rights
+      (its parent: the helper).

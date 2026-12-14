@@ -921,9 +921,10 @@ def test_lite_restart_helper_script_waits_for_sms_lite_then_the_installer():
 
 @pytest.mark.skipif(sys.platform != "win32", reason="runs the helper with Windows PowerShell")
 def test_lite_restart_helper_runs_on_windows(tmp_path):
-    # The real script, run by Windows PowerShell with stand-ins: it gets to "starting" only after
-    # the stand-in for SMS Lite (2 s) and a process named like the installer (about 5 s) are gone.
-    import base64
+    # The real script, started the way SMS Lite starts it (_run_hidden_powershell), with stand-ins:
+    # it gets to "starting" only after the stand-in for SMS Lite (2 s) and a process named like the
+    # installer (about 5 s) are gone. Started with DETACHED_PROCESS, Windows PowerShell ran nothing
+    # and wrote no line (2026-12-14, plan todo 68): this test ran the script its own way then.
     import shutil
     import subprocess
     import uuid
@@ -943,13 +944,8 @@ def test_lite_restart_helper_runs_on_windows(tmp_path):
     log = tmp_path / "lite-restart.log"
     try:
         script = maintenance._lite_restarter_script(lite.pid, name, tmp_path / "absent" / "SMS_Lite.exe", log)
-        encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
-        subprocess.run(
-            ["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
-            timeout=120,
-            creationflags=no_window,
-            check=False,
-        )
+        helper = maintenance._run_hidden_powershell(script)
+        helper.wait(timeout=120)
         assert lite.poll() is not None and installer.poll() is not None
     finally:
         for process in (lite, installer):

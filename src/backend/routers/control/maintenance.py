@@ -333,7 +333,11 @@ def _lite_restarter_script(lite_pid: int, installer_name: str, lite_exe: PurePat
 def _run_hidden_powershell(script: str) -> subprocess.Popen:
     """Start a PowerShell script detached and without a window; it outlives this process."""
     encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
-    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    # CREATE_NO_WINDOW: a console of its own that is never shown. Not DETACHED_PROCESS: Windows
+    # PowerShell started without any console exits at once with code 0 and runs nothing, so SMS
+    # Lite never came back after its Update (seen 2026-12-14, plan todo 68). Either way the helper
+    # outlives this process.
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     return subprocess.Popen(
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-EncodedCommand", encoded],
         stdin=subprocess.DEVNULL,
