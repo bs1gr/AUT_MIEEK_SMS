@@ -18,7 +18,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 
 import psutil
@@ -108,10 +108,55 @@ def _running_lite(lite_module, version: str | None, stops_after: float | None = 
         thread.join(timeout=20)
 
 
+class _PortRefused(Exception):
+    """A child ended before it said it holds its port: its bind was refused."""
+
+
 @contextmanager
-def _program(port: int, answers: bool):
-    """Another process that holds the port: a web server that knows nothing of SMS Lite
-    (`answers`), or one that accepts connections and never says anything."""
+def _child(code: str):
+    """A process running `code`, which prints its PID once it holds what it binds. Yields that
+    process: the interpreter's own, as on Windows a venv's python.exe is only its launcher."""
+    process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
+    try:
+        assert process.stdout is not None
+        line = process.stdout.readline().strip()
+        if not line:
+            raise _PortRefused
+        yield psutil.Process(int(line))
+    finally:
+        if process.poll() is None:
+            try:
+                for each in psutil.Process(process.pid).children(recursive=True):
+                    each.kill()
+            except psutil.NoSuchProcess:
+                pass  # ended between the two questions
+            process.kill()
+        process.wait(timeout=15)
+        if process.stdout is not None:
+            process.stdout.close()
+
+
+@contextmanager
+def _holders(*codes, tries: int = 5):
+    """Children that all bind the same free port; `codes` make each one's code from the port.
+    Yields the port and the children. Windows can refuse a number bind(0) has just handed out
+    (WinError 10013: a range it reserved meanwhile, seen 2026-12-14 minutes after Docker Desktop
+    and WSL stopped): then they all move to another number."""
+    for _ in range(tries):
+        port = _free_port()
+        with ExitStack() as started:
+            try:
+                children = [started.enter_context(_child(code(port))) for code in codes]
+            except _PortRefused:
+                continue
+            yield port, children
+            return
+    pytest.fail(f"no port was let to the holders in {tries} tries")
+
+
+def _program_code(port: int, answers: bool) -> str:
+    """Another program on the port: a web server that knows nothing of SMS Lite (`answers`),
+    or one that accepts connections and never says anything."""
     if answers:
         body = (
             "from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n"
@@ -134,20 +179,14 @@ def _program(port: int, answers: bool):
             "while True:\n"
             "    held.append(s.accept())\n"
         )
-    process = subprocess.Popen([sys.executable, "-c", "import os, socket\n" + body], stdout=subprocess.PIPE)
-    try:
-        assert process.stdout is not None
-        # The interpreter's own PID: on Windows a venv's python.exe is only its launcher.
-        holder = psutil.Process(int(process.stdout.readline().strip()))
-        yield holder
-    finally:
-        if process.poll() is None:
-            for each in psutil.Process(process.pid).children(recursive=True):
-                each.kill()
-            process.kill()
-            process.wait(timeout=15)
-        if process.stdout is not None:
-            process.stdout.close()
+    return "import os, socket\n" + body
+
+
+@contextmanager
+def _program(answers: bool):
+    """Yields the port and the other program that holds it."""
+    with _holders(lambda port: _program_code(port, answers)) as (port, [holder]):
+        yield port, holder
 
 
 def _exits(process: psutil.Process) -> bool:
@@ -215,9 +254,8 @@ def test_the_wait_for_a_stop_is_longer_than_the_stop_takes(lite_module):
 
 
 def test_a_hung_sms_lite_is_stopped(monkeypatch):
-    port = _free_port()
     asked = Asked()
-    with _program(port, answers=False) as holder:
+    with _program(answers=False) as (port, holder):
         # The test's process stands in for SMS_Lite.exe.
         monkeypatch.setattr(lite_port, "LITE_PROCESS_NAME", holder.name())
         monkeypatch.setattr(lite_port, "ANSWER_TIMEOUT_SECS", 1)
@@ -229,9 +267,8 @@ def test_a_hung_sms_lite_is_stopped(monkeypatch):
 
 
 def test_another_program_is_named_and_left_running():
-    port = _free_port()
     asked = Asked(retry=[False])
-    with _program(port, answers=True) as holder:
+    with _program(answers=True) as (port, holder):
         assert _make_way(port, asked) is Outcome.GAVE_UP
 
         assert holder.is_running()
@@ -249,8 +286,7 @@ def test_the_user_is_still_asked_when_the_programs_cannot_be_listed(monkeypatch)
 
     asked = Asked(retry=[False])
     logged: list[str] = []
-    port = _free_port()
-    with _program(port, answers=True):
+    with _program(answers=True) as (port, _):
         monkeypatch.setattr(psutil, "process_iter", refuse)
 
         outcome = lite_port.make_way(port, OWN, open_page=asked.open_page, ask_retry=asked.ask_retry, log=logged.append)
@@ -262,8 +298,7 @@ def test_the_user_is_still_asked_when_the_programs_cannot_be_listed(monkeypatch)
 
 
 def test_retry_starts_lite_once_the_other_program_has_closed():
-    port = _free_port()
-    with _program(port, answers=True) as holder:
+    with _program(answers=True) as (port, holder):
 
         def close_it_and_retry():
             holder.kill()
@@ -277,9 +312,8 @@ def test_retry_starts_lite_once_the_other_program_has_closed():
 
 
 def test_retry_asks_again_while_the_other_program_stays():
-    port = _free_port()
     asked = Asked(retry=[True, False])
-    with _program(port, answers=True) as holder:
+    with _program(answers=True) as (port, holder):
         assert _make_way(port, asked) is Outcome.GAVE_UP
 
         assert len(asked.messages) == 2
@@ -304,26 +338,10 @@ def _holder_code(port: int, kind: str = "SOCK_STREAM", then: str = "time.sleep(1
     )
 
 
-@contextmanager
-def _child(code: str):
-    process = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
-    try:
-        assert process.stdout is not None
-        yield psutil.Process(int(process.stdout.readline().strip()))
-    finally:
-        if process.poll() is None:
-            for each in psutil.Process(process.pid).children(recursive=True):
-                each.kill()
-            process.kill()
-            process.wait(timeout=15)
-        if process.stdout is not None:
-            process.stdout.close()
-
-
 def test_a_closed_connection_does_not_hide_the_program_on_the_port():
     """The listener closes a connection first, as a web server that answers an error does."""
-    port = _free_port()
-    with _child(_holder_code(port, then="c, _ = s.accept()\nc.close()\ntime.sleep(120)")) as listener:
+    closes_one = "c, _ = s.accept()\nc.close()\ntime.sleep(120)"
+    with _holders(lambda port: _holder_code(port, then=closes_one)) as (port, [listener]):
         with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
             assert client.recv(1) == b""  # closed by the listener: its side stays in TIME_WAIT
 
@@ -332,9 +350,26 @@ def test_a_closed_connection_does_not_hide_the_program_on_the_port():
 
 def test_a_program_that_only_shares_the_port_number_does_not_hold_it():
     """A UDP socket with the same number does not hold the TCP port Lite needs."""
-    port = _free_port()
-    with _child(_holder_code(port, kind="SOCK_DGRAM")), _child(_holder_code(port)) as listener:
+    with _holders(lambda port: _holder_code(port, kind="SOCK_DGRAM"), _holder_code) as (port, [_, listener]):
         assert [p.pid for p in lite_port.listeners_on(port)] == [listener.pid]
+
+
+def test_the_holders_move_to_another_port_when_windows_refuses_one(monkeypatch):
+    """Found by RELEASE_READY on 2026-12-14: one holder's bind was refused, the test died on
+    its missing PID and then again in its clean-up. A port this process holds stands in for
+    the refused one: the UDP holder gets it, the TCP one is refused."""
+    with socket.socket() as taken:
+        taken.bind(("127.0.0.1", 0))
+        taken.listen()
+        refused = taken.getsockname()[1]
+        offered = [refused, _free_port()]
+        monkeypatch.setattr(sys.modules[__name__], "_free_port", lambda: offered.pop(0))
+
+        with _holders(lambda port: _holder_code(port, kind="SOCK_DGRAM"), _holder_code) as (port, [udp, tcp]):
+            assert port != refused
+            assert udp.is_running() and tcp.is_running()
+
+    assert offered == []
 
 
 class _FakeProcess:

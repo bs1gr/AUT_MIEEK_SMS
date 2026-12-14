@@ -6343,7 +6343,7 @@ The records of v1.18.65 down to v1.18.51, and of the work between them, are in p
 [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), unchanged.
 
 
-## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04; 58, 65, 68 and 90 on 2026-12-14)
+## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04; 58, 65, 68, 90 and 91 on 2026-12-14)
 
 44. **Cloud host: deploy the backend on Oracle Always Free, keeping today's setup as the backup**
     (owner approved todo 19's proposal on 2026-11-12) — Oracle Always Free, home region
@@ -7960,3 +7960,15 @@ that entry is in part 2 of the archive):
       "On `main` since v1.18.87"): the endpoint, its two imports that nothing else in the module
       used, and its row in `docs/admin/PERMISSION_MATRIX.md`. A test asks for it as an
       administrator and expects 404 (200 before).
+
+91. **`test_lite_port.py` can fail on a port Windows has just reserved** (found 2026-12-14 by
+    `RELEASE_READY`'s pre-flight for v1.18.88; no decision needed).
+    `test_a_program_that_only_shares_the_port_number_does_not_hold_it` takes a free number from
+    a TCP bind to port 0, closes it, then starts a UDP and a TCP holder on that number. One
+    holder's bind failed with WinError 10013 (access denied), minutes after Docker Desktop and
+    WSL were stopped, so it died before it printed its PID; `_child`'s clean-up then asked
+    psutil about it (`NoSuchProcess`). The 19 tests of the file passed alone right after, and so
+    did the second `RELEASE_READY`. `lite_port.py` is not involved.
+    - **Fixed 2026-12-14** (#569, under "On `main` since v1.18.88"): the holders move to another
+      number when a bind is refused, and `_child` tolerates a child that has already ended. A
+      new test offers them a port that is taken, then a free one.
