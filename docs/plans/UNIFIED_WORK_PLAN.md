@@ -670,6 +670,14 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-14 (#570): the cloud VM keeps itself above Oracle's idle threshold** (nothing ships;
+the VM only). The free trial ended on 13 December. A read-only check found the VM at about
+1 % CPU and 18 % memory, under the 20 % at which Oracle can reclaim an idle Always Free
+instance. On the owner's word, `sms-keepalive.service` (in `infra/docker/cloud/keepalive/`,
+installed by hand) now holds the CPU at 30 % in the idle scheduling class. The VM's app
+answered `/health/live` in 5 ms with it running. The how-to is in
+`docs/deployment/CLOUD_HOST_ORACLE.md`, under "Standing chore: idle reclamation".
+
 **2026-12-14 (#569): `test_lite_port.py` no longer fails on a port Windows has just refused**
 (todo 91; tests only, nothing ships). The tests that start other programs on a port now take it
 through `_holders`: when a holder ends before it prints its PID (its bind was refused), all of

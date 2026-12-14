@@ -1,0 +1,19 @@
+# Keeps the Always Free VM from looking idle to Oracle (see docs/deployment/CLOUD_HOST_ORACLE.md,
+# "Standing chore: idle reclamation"). Oracle reclaims an Always Free instance whose CPU, network
+# and (on A1) memory all stay under 20 % for 7 days; on 2026-12-14 this VM used about 1 % CPU and
+# 18 % memory. This loop holds the CPU at 30 %, but only in time nothing else wants: the idle
+# scheduling class runs it after every ordinary process, so the app and the backups keep the CPU.
+[Unit]
+Description=Keep sms-cloud above Oracle's Always Free idle threshold (CPU only when nothing else needs it)
+
+[Service]
+ExecStart=/bin/sh -c 'while :; do :; done'
+CPUQuota=30%
+CPUWeight=1
+Nice=19
+CPUSchedulingPolicy=idle
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

@@ -317,6 +317,24 @@ address come back on their own (see the restart test below), and the phones can 
 address meanwhile ("Switching back" under "5. Phones"). Settled by the owner on 2026-11-20 (work plan
 todo 44): a chore, not an open task.
 
+**The free trial ended on 2026-12-13**, and the account is Always Free only. A check the next day
+found the VM below Oracle's 20 % on two of the three measures: CPU load 0.04 to 0.08 on its one
+core, memory 18 % used. Since 2026-12-14 (the owner's word) the service `sms-keepalive` holds the
+CPU at 30 %. It runs in the idle scheduling class, so it gets only time that the app, the builds
+and the backups leave over; `/health/live` answered in 5 ms with it running. It is installed by
+hand from `infra/docker/cloud/keepalive/`, like the off-site copies:
+
+```bash
+cd ~/sms/infra/docker/cloud/keepalive
+sudo install -m 644 sms-keepalive.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now sms-keepalive.service
+# Should show about 30 % under "ni"
+top -bn2 -d 5 | grep '^%Cpu' | tail -1
+```
+
+To stop it: `sudo systemctl disable --now sms-keepalive.service`. The chore above still
+applies: look at the console's charts after a quiet week.
+
 ## Open points
 
 - ~~The free account's order record (under "Confirmations"), which only the owner can read.~~
