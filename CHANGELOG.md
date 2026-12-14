@@ -63,6 +63,38 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.88] - 2026-12-14
+
+### Bug Fixes
+- **control**: remove POST /control/api/operations/exit-all (#560)
+- **lite**: SMS Lite comes back after its own Update; Setup starts it without admin rights (#559)
+- **ci**: the two pull_request_target workflows run on pull_request (#542)
+- **tests**: the backend tests start an ordinary pwsh, not the Microsoft Store edition (#541)
+
+### Documentation
+- **plan**: #555 merged - npm group, 74 updates; nothing open that needs no decision
+- **plan**: #556 merged - CI counts; pip updates #557, #544 and #546 merged
+- **plan**: closed todos 40, 54, 88 and 89 moved to the archive; two status notes
+- **plan**: #542 merged - hash, gate and CI counts, what its own runs showed
+- **plan**: #541 merged - probe numbers, CI counts and the PC's memory shortage
+- **plan**: cloud VM and test install on v1.18.87
+- **plan**: v1.18.87 released and verified; Docker images pruned
+
+### Dependencies
+- drop the unused orjson pin from requirements-dev.txt (#558)
+- bump the npm-minor-patch group across 1 directory with 74 updates (#555)
+- update keras requirement from >=3.15.1 to >=3.16.0 in /src/backend (#546)
+- bump cryptography from 50.0.2 to 51.0.1 in /src/backend (#544)
+- bump the pip-minor-patch group across 1 directory with 13 updates (#557)
+- **backend**: filelock 4.3.3 and the five OpenTelemetry pins moved together (#556)
+- bump @babel/plugin-transform-exponentiation-operator (#554)
+- bump @babel/plugin-transform-unicode-escapes in /src/frontend (#553)
+- bump @babel/plugin-transform-property-literals in /src/frontend (#552)
+- bump @solid-primitives/event-listener in /src/frontend (#549)
+- bump @babel/plugin-transform-modules-umd in /src/frontend (#550)
+- bump @babel/plugin-transform-destructuring in /src/frontend (#551)
+
 ## [1.18.87] - 2026-12-03
 
 ### Bug Fixes
@@ -5309,6 +5341,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
