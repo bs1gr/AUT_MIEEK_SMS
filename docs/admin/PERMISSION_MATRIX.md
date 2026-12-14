@@ -153,7 +153,7 @@ All of this is for `AUTH_MODE=strict`, the default. See
 
 <!-- endpoint-requirements:start -->
 
-325 endpoints.
+324 endpoints.
 
 #### `/api/v1/admin`
 
@@ -638,7 +638,6 @@ All of this is for `AUTH_MODE=strict`, the default. See
 | `POST /control/api/operations/database-upload` | Control API, signed-in administrator |
 | `POST /control/api/operations/docker-build` | Control API rules |
 | `POST /control/api/operations/docker-update-volume` | Control API rules |
-| `POST /control/api/operations/exit-all` | Control API rules |
 | `POST /control/api/operations/install-backend-deps` | Control API rules |
 | `POST /control/api/operations/install-frontend-deps` | Control API rules |
 | `GET /control/api/ports` | Control API rules |
