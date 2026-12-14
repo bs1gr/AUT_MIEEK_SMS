@@ -10,8 +10,9 @@ and the Docker test install from its page. **On `main` since, unreleased:** #541
 tests and CI only; #556 (`filelock` 4.3.3, the OpenTelemetry set moved together), the pip
 updates of 9 December, #557, #544 (`cryptography` 51.0.1) and #546, and the frontend's npm
 group #555 (74 updates, `vite` 8.4.1 and `axios` 1.22.0 among them), #558 (the unused
-`orjson` pin removed), and #559 (SMS Lite comes back after its own Update, and Setup starts it
-without administrator rights; all under "On `main` since v1.18.87").
+`orjson` pin removed), #559 (SMS Lite comes back after its own Update, and Setup starts it
+without administrator rights) and #560 (the broken `exit-all` endpoint removed; all under "On
+`main` since v1.18.87").
 
 - **The Docker test install, v1.18.86 → v1.18.87 from Control Panel → Updates** (3 December,
   17:21:40 to 17:24:26 local; the owner: "update the test install from the page", and pressed
@@ -640,6 +641,14 @@ The status records of v1.18.73 back to v1.18.67, and the release record of v1.18
 word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.87 (unreleased)
+
+**2026-12-14 (#560): `POST /control/api/operations/exit-all` removed** (todo 90; the owner: "remove
+exit-all, then release v1.18.88"). It failed in every edition: it imported `control_stop_all`
+from `main`, which has none (the function is in `routers/control/frontend_dev.py` and takes a
+`request` the call never passed), so it answered 200 with `success: false`. No page called it
+and no test covered it. Gone with it: two imports nothing else in `housekeeping.py` used, and
+its row in `docs/admin/PERMISSION_MATRIX.md`. `test_exit_all_endpoint_is_gone` asks for it as an
+administrator and expects 404; on the old code it got 200.
 
 **2026-12-14 (#559): SMS Lite comes back after its own Update, and Setup starts it without
 administrator rights** (found by the guided test of todos 65 and 68 that night; the owner: "go
@@ -4160,9 +4169,12 @@ installations on the development PC that night, in a guided test with the owner 
 works: an uninstall answered No keeps the `.env` files and the data folders. 68 did not: SMS
 Lite never came back after its Update, and Setup's "launch" ran it as administrator; #559 fixes
 both, seen working in a packaged SMS Lite built from it (under "On `main` since v1.18.87"). The
-owner's Docker test install and SMS Lite folder are as before (v1.18.87, healthy). New: todo 90
-(`exit-all`, the owner's call). Unreleased on `main`: as below, plus #559. A release needs the
-owner's yes; it would be the first whose SMS Lite comes back by itself after its next Update.
+owner's Docker test install and SMS Lite folder are as before (v1.18.87, healthy). Found the
+same night and decided by the owner ("remove exit-all, then release v1.18.88"): todo 90, the
+broken `exit-all` endpoint, removed in #560 and moved to part 5. **Next: release v1.18.88**
+(the owner's yes, 2026-12-14), the first whose SMS Lite comes back by itself after its next
+Update. Unreleased on `main`: as below, plus #559 and #560. The list of open work holds nothing
+else.
 
 **Open work as of 2026-12-13.** The pre-flight of 13 December found no open pull request, no
 open Dependabot or code-scanning alert, and `main`'s CI/CD and E2E green on `e0aa17942`, but
@@ -4300,13 +4312,6 @@ owner: "do all three ... A v1.18.76 release with PRs 442 to 445. and also Update
 VM"); stage 3 was measured the same day, and PR 447 (the `/health` fix it found) is on the VM
 since 07:54 UTC (the owner: "add the fix"; top of this plan).** What waits for the owner's
 word: the next release.
-
-90. **`POST /control/api/operations/exit-all` fails in every edition** (found 2026-12-14 with
-    the test of todo 68; not fixed, the owner's call). It calls `import_names("main",
-    "control_stop_all")`, but `control_stop_all` is in `routers/control/frontend_dev.py`, and it
-    takes a `request` the call does not pass: the answer is 200 with `success: false` and "Could
-    not import 'main'". No page calls it and no test covers it. Remove it, or make it call the
-    real stop, as with the unused endpoints removed on 2026-11-20.
 
 **Older entries that are still open:** none. The last three, 58, 65 and 68, were closed on
 2026-12-14 and moved to part 5 of

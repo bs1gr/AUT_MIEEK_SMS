@@ -6343,7 +6343,7 @@ The records of v1.18.65 down to v1.18.51, and of the work between them, are in p
 [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), unchanged.
 
 
-## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04; 58, 65 and 68 on 2026-12-14)
+## Part 5: closed todos (moved from the plan's "Next todos" on 2026-11-20; 63 on 2026-11-21; 50, 55, 66, 67 and 69 to 74 on 2026-11-22; 75 to 78, 80 to 85 and 87 on 2026-11-25; 40, 54, 88 and 89 on 2026-12-04; 58, 65, 68 and 90 on 2026-12-14)
 
 44. **Cloud host: deploy the backend on Oracle Always Free, keeping today's setup as the backup**
     (owner approved todo 19's proposal on 2026-11-12) — Oracle Always Free, home region
@@ -7949,3 +7949,14 @@ that entry is in part 2 of the archive):
       started ran without administrator rights, and after its Update to the published v1.18.87
       the helper logged its three steps and started SMS Lite again without administrator rights
       (its parent: the helper).
+
+90. **`POST /control/api/operations/exit-all` fails in every edition** (found 2026-12-14 with
+    the test of todo 68; not fixed, the owner's call). It calls `import_names("main",
+    "control_stop_all")`, but `control_stop_all` is in `routers/control/frontend_dev.py`, and it
+    takes a `request` the call does not pass: the answer is 200 with `success: false` and "Could
+    not import 'main'". No page calls it and no test covers it. Remove it, or make it call the
+    real stop, as with the unused endpoints removed on 2026-11-20.
+    - **Removed 2026-12-14** (the owner: "remove exit-all, then release v1.18.88"; #560, under
+      "On `main` since v1.18.87"): the endpoint, its two imports that nothing else in the module
+      used, and its row in `docs/admin/PERMISSION_MATRIX.md`. A test asks for it as an
+      administrator and expects 404 (200 before).

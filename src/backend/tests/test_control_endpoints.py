@@ -308,3 +308,11 @@ def test_download_database_backup_rejects_traversal():
         assert detail["error_id"] == ErrorCode.CONTROL_BACKUP_NOT_FOUND.value
 
     asyncio.run(_run())
+
+
+def test_exit_all_endpoint_is_gone(client, control_admin_headers):
+    # POST /control/api/operations/exit-all failed in every edition (it imported control_stop_all
+    # from "main", which has none) and nothing called it: removed 2026-12-14 (plan todo 90). The
+    # rest of its router stays.
+    assert client.post("/control/api/operations/exit-all", headers=control_admin_headers).status_code == 404
+    assert client.get("/control/api/restart").status_code == 200

@@ -2,10 +2,9 @@ from __future__ import annotations
 
 import os
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -13,8 +12,6 @@ from backend.control_auth import control_api_enabled, require_control_admin
 from backend.errors import ErrorCode, http_error
 
 from .common import (
-    check_docker_running,
-    docker_compose,
     in_docker_container,
     infer_restart_command,
     spawn_restart_thread,
@@ -75,34 +72,8 @@ def _build_restart_diagnostics(_: Optional[Request] = None) -> RestartDiagnostic
     )
 
 
-@router.post("/operations/exit-all", response_model=OperationResult)
-def exit_all(down: bool = False, _auth=Depends(require_control_admin)):
-    details: Dict[str, Any] = {}
-    docker_performed = False
-    if not in_docker_container() and check_docker_running():
-        project_root = Path(__file__).resolve().parents[3]
-        ok_s, out_s, err_s = docker_compose(["stop"], cwd=project_root, timeout=120, allow_active_binaries=True)
-        details.update({"docker_stop_ok": ok_s, "docker_stop_stdout": out_s[-800:], "docker_stop_stderr": err_s[-800:]})
-        docker_performed = True
-        if down:
-            ok_d, out_d, err_d = docker_compose(["down"], cwd=project_root, timeout=180, allow_active_binaries=True)
-            details.update(
-                {"docker_down_ok": ok_d, "docker_down_stdout": out_d[-800:], "docker_down_stderr": err_d[-800:]}
-            )
-    try:
-        from backend.import_resolver import import_names
-
-        (control_stop_all,) = import_names("main", "control_stop_all")
-        shutdown_info = control_stop_all()
-        details["shutdown"] = shutdown_info
-    except Exception as e:
-        details["shutdown_error"] = str(e)
-        return OperationResult(success=False, message="Failed to initiate backend shutdown", details=details)
-    msg_parts = []
-    if docker_performed:
-        msg_parts.append("Docker containers stopped" + (" and removed" if down else ""))
-    msg_parts.append("System shutdown initiated")
-    return OperationResult(success=True, message="; ".join(msg_parts), details=details)
+# POST /operations/exit-all was removed on 2026-12-14 (plan todo 90, the owner's call): it failed in
+# every edition (it imported control_stop_all from "main", which has none) and nothing called it.
 
 
 @router.get("/restart", response_model=RestartDiagnostics)
