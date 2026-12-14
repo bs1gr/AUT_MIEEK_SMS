@@ -1,8 +1,33 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.87
+**Current Version**: 1.18.88
 **Last Updated**: December 14, 2026
-**Status**: ✅ **v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
+**Status**: ✅ **v1.18.88 released 2026-12-14** (tag on `e810cf18e`, 06:11 local, run by the
+assistant; the owner: "remove exit-all, then release v1.18.88"). It carries everything that was
+on `main` since v1.18.87 (under "In v1.18.88"): #559 (SMS Lite comes back by itself after its
+own Update, and Setup starts it without administrator rights), #560 (the broken `exit-all`
+endpoint removed), the dependency updates #556, #557, #544, #546, #555 and #558, and #541 and
+#542 (tests and CI). **No database change:** v1.18.84 to v1.18.88 work on the same database.
+**Releases up to v1.18.87 do not start SMS Lite again after their Update:** the notes tell the
+user to start it once from the Start menu after this update. **Not updated yet** (each needs
+the owner's yes): the cloud VM and the Docker test install (both v1.18.87).
+
+- **How it went:** a smoke test of SMS Lite built from `055b243a5` with the dependencies the
+  release ships (`cryptography` 51.0.1; Vite 8.4.1 after an `npm ci` in the main tree, whose
+  `node_modules` was still from before #555): v1.18.87 seeds a profile (17/17), v1.18.88 on it
+  (15/15), every page as a teacher (14) and an administrator (17) in English and Greek, an
+  encrypted backup made, downloaded and restored (8/8), v1.18.87 again on it (6/6).
+  `RELEASE_READY` passed its checks twice (the first run stopped at the pre-flight on
+  `test_lite_port.py`, todo 91); its `git add -A` then failed on a passing "Permission denied"
+  in `.git/objects`, so only the generated notes went out (`88efbed97`). The version bump it
+  had validated and the hand-written release body went to `main` as `e810cf18e`, gated in a
+  clone. CI/CD, E2E and the Docker build check (amd64 and arm64, 7 min) passed on it.
+- **Verified:** installer 87,751,496 B, SHA-256 `565afff3…9eb8` = GitHub's digest, Authenticode
+  Valid (AUT MIEEK, `2693C1B1…075D`, DigiCert timestamp), file version v1.18.88, not the local
+  build (90,365,272 B); APK 4,687,952 B `3500ca8b…2dbd` = digest, versionCode 118088, signer
+  `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
+
+**Previously: v1.18.87 released 2026-12-03** (tag on `137ab5adf`, 11:40 local, run by the
 assistant; the owner: "release v1.18.87"). It carries #540 only (under "In v1.18.87": the
 Updates timeline on Docker leaves out SMS Lite's installer lines). **No database change:**
 v1.18.84 to v1.18.87 work on the same database. **Both updates are done** (below): the cloud VM,
@@ -640,7 +665,11 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.87 (unreleased)
+### On `main` since v1.18.88 (unreleased)
+
+Nothing yet.
+
+### In v1.18.88
 
 **2026-12-14 (#560): `POST /control/api/operations/exit-all` removed** (todo 90; the owner: "remove
 exit-all, then release v1.18.88"). It failed in every edition: it imported `control_stop_all`
@@ -4162,6 +4191,11 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
+Open: todo 91 (a port test that can fail on a port Windows has just reserved; no decision
+needed). Waiting for the owner's yes: updating the cloud VM and the Docker test install to
+v1.18.88. The Dependabot batch of 14 December is due in the morning.
+
 **Open work as of 2026-12-14.** The owner: "go for todos 58, 65 and 68". All three are closed
 and in part 5 of the archive. 58 needed no work: its two items are the owner's decisions, which
 stand, and the migration runners have not drifted apart. 65 and 68 were seen on real
@@ -4312,6 +4346,17 @@ owner: "do all three ... A v1.18.76 release with PRs 442 to 445. and also Update
 VM"); stage 3 was measured the same day, and PR 447 (the `/health` fix it found) is on the VM
 since 07:54 UTC (the owner: "add the fix"; top of this plan).** What waits for the owner's
 word: the next release.
+
+91. **`test_lite_port.py` can fail on a port Windows has just reserved** (found 2026-12-14 by
+    `RELEASE_READY`'s pre-flight for v1.18.88; no decision needed, not fixed).
+    `test_a_program_that_only_shares_the_port_number_does_not_hold_it` takes a free number from
+    a TCP bind to port 0, closes it, then starts a UDP and a TCP holder on that number. One
+    holder's bind failed with WinError 10013 (access denied), minutes after Docker Desktop and
+    WSL were stopped, so it died before it printed its PID; `_child`'s clean-up then asked
+    psutil about it (`NoSuchProcess`). The 19 tests of the file passed alone right after, and so
+    did the second `RELEASE_READY`. `lite_port.py` is not involved. To fix: the holders retry on
+    another number when the bind is refused, and `_child` tolerates a child that has already
+    ended.
 
 **Older entries that are still open:** none. The last three, 58, 65 and 68, were closed on
 2026-12-14 and moved to part 5 of
