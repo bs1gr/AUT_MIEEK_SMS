@@ -370,8 +370,11 @@ Filename: "cmd"; Parameters: "/c start https://www.docker.com/products/docker-de
 ; Option to launch Docker app after install
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait skipifsilent runascurrentuser; WorkingDir: "{app}"; Check: IsDockerInstall
 
-; Option to launch Lite Edition app after install
-Filename: "{app}\SMS_Lite.exe"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait skipifsilent runascurrentuser; WorkingDir: "{app}"; Check: IsLiteInstall
+; Option to launch Lite Edition app after install: with the rights of the user who started Setup,
+; not Setup's own. With runascurrentuser SMS Lite ran as administrator until its next start, and on
+; a standard account where an administrator's password was typed at UAC it would run as that
+; administrator, with that account's data folder (seen 2026-12-14, plan todo 68).
+Filename: "{app}\SMS_Lite.exe"; Description: "{cm:LaunchApp}"; Flags: postinstall nowait skipifsilent runasoriginaluser; WorkingDir: "{app}"; Check: IsLiteInstall
 
 ; Open README
 Filename: "{app}\README.md"; Description: "{cm:ViewReadme}"; Flags: postinstall shellexec skipifsilent unchecked
