@@ -9,8 +9,11 @@ own Update, and Setup starts it without administrator rights), #560 (the broken 
 endpoint removed), the dependency updates #556, #557, #544, #546, #555 and #558, and #541 and
 #542 (tests and CI). **No database change:** v1.18.84 to v1.18.88 work on the same database.
 **Releases up to v1.18.87 do not start SMS Lite again after their Update:** the notes tell the
-user to start it once from the Start menu after this update. **Not updated yet** (each needs
-the owner's yes): the cloud VM and the Docker test install (both v1.18.87).
+user to start it once from the Start menu after this update. **Every install is on v1.18.88:**
+the owner updated the Docker test install from its page (image built 08:13 local; `/health`
+v1.18.88, image `sms-fullstack:v1.18.88`), and the cloud VM followed on the owner's word "yes,
+update the cloud VM" (06:17 to 06:21 UTC: built in 192 s, healthy after 217 s, no migration,
+so no pre-migration backup; the daily backup stays at about 15:30 UTC).
 
 - **How it went:** a smoke test of SMS Lite built from `055b243a5` with the dependencies the
   release ships (`cryptography` 51.0.1; Vite 8.4.1 after an `npm ci` in the main tree, whose
@@ -667,7 +670,13 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
-Nothing yet.
+**2026-12-14 (#569): `test_lite_port.py` no longer fails on a port Windows has just refused**
+(todo 91; tests only, nothing ships). The tests that start other programs on a port now take it
+through `_holders`: when a holder ends before it prints its PID (its bind was refused), all of
+them move to another number, up to 5 tries. `_child` no longer asks psutil about a child that
+has already ended. `test_the_holders_move_to_another_port_when_windows_refuses_one` offers the
+holders a port this test holds, then a free one; the old helper, given the same port, failed
+with `NoSuchProcess`, as in `RELEASE_READY`.
 
 ### In v1.18.88
 
@@ -4192,9 +4201,10 @@ tree as evidence that GitHub is clear.
 *What is left is below.*
 
 **Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
-Open: todo 91 (a port test that can fail on a port Windows has just reserved; no decision
-needed). Waiting for the owner's yes: updating the cloud VM and the Docker test install to
-v1.18.88. The Dependabot batch of 14 December is due in the morning.
+Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
+The Docker test install and the cloud VM are on v1.18.88 (the top of this plan). The
+Dependabot batch of 14 December came at 07:24 local (#561 to #568; #568 replaced the first
+npm group, #563).
 
 **Open work as of 2026-12-14.** The owner: "go for todos 58, 65 and 68". All three are closed
 and in part 5 of the archive. 58 needed no work: its two items are the owner's decisions, which
@@ -4346,17 +4356,6 @@ owner: "do all three ... A v1.18.76 release with PRs 442 to 445. and also Update
 VM"); stage 3 was measured the same day, and PR 447 (the `/health` fix it found) is on the VM
 since 07:54 UTC (the owner: "add the fix"; top of this plan).** What waits for the owner's
 word: the next release.
-
-91. **`test_lite_port.py` can fail on a port Windows has just reserved** (found 2026-12-14 by
-    `RELEASE_READY`'s pre-flight for v1.18.88; no decision needed, not fixed).
-    `test_a_program_that_only_shares_the_port_number_does_not_hold_it` takes a free number from
-    a TCP bind to port 0, closes it, then starts a UDP and a TCP holder on that number. One
-    holder's bind failed with WinError 10013 (access denied), minutes after Docker Desktop and
-    WSL were stopped, so it died before it printed its PID; `_child`'s clean-up then asked
-    psutil about it (`NoSuchProcess`). The 19 tests of the file passed alone right after, and so
-    did the second `RELEASE_READY`. `lite_port.py` is not involved. To fix: the holders retry on
-    another number when the bind is refused, and `_child` tolerates a child that has already
-    ended.
 
 **Older entries that are still open:** none. The last three, 58, 65 and 68, were closed on
 2026-12-14 and moved to part 5 of
