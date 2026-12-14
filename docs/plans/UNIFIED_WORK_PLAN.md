@@ -676,7 +676,8 @@ the VM only). The free trial ended on 13 December. A read-only check found the V
 instance. On the owner's word, `sms-keepalive.service` (in `infra/docker/cloud/keepalive/`,
 installed by hand) now holds the CPU at 30 % in the idle scheduling class. The VM's app
 answered `/health/live` in 5 ms with it running. The how-to is in
-`docs/deployment/CLOUD_HOST_ORACLE.md`, under "Standing chore: idle reclamation".
+`docs/deployment/CLOUD_HOST_ORACLE.md`, under "Standing chore: idle reclamation". Merged as
+`17c6ba7dc`; CI green (both COMMIT_READY jobs, backend and frontend tests, CodeQL).
 
 **2026-12-14 (#569): `test_lite_port.py` no longer fails on a port Windows has just refused**
 (todo 91; tests only, nothing ships). The tests that start other programs on a port now take it
@@ -4230,7 +4231,8 @@ Dependabot batch of 14 December came at 07:24 local (#561 to #568; #568 replaced
 npm group, #563) and is merged, as is #569 (under "On `main` since v1.18.88"). **Nothing is
 open that needs no decision:** no open pull request and no open Dependabot or code-scanning
 alert. Unreleased on `main`: the dependency updates and #569's test change. A release needs
-the owner's yes. The next Dependabot batch is due on Monday, 21 December.
+the owner's yes. The next Dependabot batch is due on Monday, 21 December. Later that day the
+Oracle free trial ended; the VM stays (Always Free) and runs a keep-alive service since #570.
 
 **Open work as of 2026-12-14.** The owner: "go for todos 58, 65 and 68". All three are closed
 and in part 5 of the archive. 58 needed no work: its two items are the owner's decisions, which
