@@ -678,6 +678,21 @@ has already ended. `test_the_holders_move_to_another_port_when_windows_refuses_o
 holders a port this test holds, then a free one; the old helper, given the same port, failed
 with `NoSuchProcess`, as in `RELEASE_READY`.
 
+**2026-12-14: the week's dependency updates** (#561, #562, #564 to #568).
+
+- **Server** (`requirements.txt`): `fastapi` 0.167.0, `uvicorn` 0.56.0, `psycopg` 3.3.10,
+  `protobuf` 7.37.0 and `virtualenv` 21.17.3 (#561).
+- **Pages:** patches of the Radix, TanStack, `react-hook-form` and `lucide-react` packages in
+  the frontend's npm group (#568, 108 updates; it replaced #563), and `framer-motion` 15.0.2
+  (#567, a major version, read before the merge: the pages animate only `motion.div` and
+  `motion.li` with `AnimatePresence`, no layout, drag or SVG animation).
+- **Tests and build only:** `ruff`, `pypdf` 7.3.1 (#562), `vite` 8.4.2, `@playwright/test`
+  1.66.0 and three Babel patches that merged by themselves (#564 to #566).
+- **Checked after the merges:** on the development PC, after `npm install` and the pip
+  requirements, the type check, 341 tests in the 20 frontend test files of the animated views
+  and their neighbours, and `test_lite_port.py` passed; `main`'s CI/CD and E2E are green on
+  `2fa15f6bb`.
+
 ### In v1.18.88
 
 **2026-12-14 (#560): `POST /control/api/operations/exit-all` removed** (todo 90; the owner: "remove
@@ -4204,7 +4219,10 @@ tree as evidence that GitHub is clear.
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
 The Docker test install and the cloud VM are on v1.18.88 (the top of this plan). The
 Dependabot batch of 14 December came at 07:24 local (#561 to #568; #568 replaced the first
-npm group, #563).
+npm group, #563) and is merged, as is #569 (under "On `main` since v1.18.88"). **Nothing is
+open that needs no decision:** no open pull request and no open Dependabot or code-scanning
+alert. Unreleased on `main`: the dependency updates and #569's test change. A release needs
+the owner's yes. The next Dependabot batch is due on Monday, 21 December.
 
 **Open work as of 2026-12-14.** The owner: "go for todos 58, 65 and 68". All three are closed
 and in part 5 of the archive. 58 needed no work: its two items are the owner's decisions, which
