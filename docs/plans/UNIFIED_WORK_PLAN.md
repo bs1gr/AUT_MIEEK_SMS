@@ -670,6 +670,43 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-21 (#588): the Android app moves to Capacitor 9** (todo 92; the owner: "start Todo 92:
+installing Node 24 and SDK 37 on this PC, plus a phone test"). **Phones on Android 7 (API 24 and
+25) can no longer install the app** (minimum API 26); target and compile SDK 37 (Android 17).
+
+- **Development PC:** Node 24.24.0 is the default (`nvm use 24.24.0`; 22.23.4 stays installed,
+  `nvm use 22.23.4` goes back). Android SDK platform `android-37.0` and build-tools 37.0.0
+  installed with the new `android sdk` command (`sdkmanager` is deprecated).
+- **Packages:** the eight `@capacitor/*` packages to 9 (core, android, cli 9.2.0; app, network,
+  preferences, share 9.0.3; filesystem 9.0.0). Replaces Dependabot's #579 (core alone).
+- **Android project** (by hand: `npx cap migrate` refuses a monorepo): `variables.gradle` to the
+  guide's values (`androidxCredentialsVersion` 1.5.0 kept for `SavedLoginPlugin`); the Cordova
+  module out of `settings.gradle`, `app/build.gradle` and the generated
+  `capacitor.build.gradle` (no Cordova plugin is used); `targetSdkVersion` out of
+  `app/build.gradle` (AGP 9 takes it from compileSdk); `variables.gradle` values read with
+  `def`, properties set with `=` (both deprecated in Gradle 9, errors in 10; `versionCode` and
+  `versionName` keep their old form because `VERIFY_VERSION.ps1` rewrites them by pattern);
+  the last three AGP 8 flags out of `gradle.properties`; Gradle wrapper 9.8.2 (the jar matches
+  Gradle's published SHA-256 for 9.8.2). New: the debug build is `cy.mieek.sms.debug`, so a
+  test build installs next to the released app.
+- **System bars:** Capacitor 9's default `insetsHandling` is `native` instead of `css`. Read in
+  its source: without `viewport-fit=cover` both modes pad the window the same way and differ
+  only in the `--safe-area-inset-*` CSS variables, which no page uses. No setting needed.
+- **CI:** Node 24 in `ci-cd-pipeline.yml`, `release-android-apk.yml` and
+  `release-installer-with-sha.yml` (the Dockerfiles stay on Node 22: they only build the web
+  bundle, and `engine-strict` is not set). New `android-build.yml` builds the debug APK on
+  every pull request and push to `main` that touches the Android project, the frontend's
+  packages or `capacitor.config.ts` (it is not a required check). `release-android-apk.yml`
+  installs platform and build-tools 37 explicitly.
+- **Checked:** `assembleDebug` and `assembleRelease` (R8, now with strict keep rules) from a
+  clean build; the APKs say min SDK 26, target 37. Emulator (API 36): start, connection page,
+  bar colours, a field with the keyboard open (the Login button stays above it). The owner's
+  phone (Galaxy A55, Android 17, over Wi-Fi ADB): the debug copy next to the real app, signed
+  in to the cloud VM, pages opened, light and dark appearance (both bar strips follow the page,
+  with matching icons; no content under the bars), no crash and no app error in the log. Found
+  there: todo 93
+  (the offline cache, the same with Capacitor 8).
+
 **2026-12-21 (#584): the week's Dependabot batch could not pass CI, and `main` was red** (tests
 and build only, plus the OpenTelemetry pins). Every pip and npm pull request of the batch (#571
 to #576, #579) failed, and so did `main`'s CI/CD on `8078b4dea` (Backend Linting): the floor
@@ -4253,26 +4290,15 @@ tree as evidence that GitHub is clear.
 fixed it. Unreleased on `main`: dependency updates and #569's test change. A release needs the
 owner's yes.
 
-- **Todo 92: Capacitor 9 for the Android app** (the owner: "move the app to Capacitor 9 if all
-  the prerequisites are covered"; they were not, so nothing moved). What is missing, from
-  Capacitor's guide "Updating from Capacitor 8 to Capacitor 9":
-  - Node 24 or newer (`@capacitor/cli` 9 declares `node >=24`). The development PC has Node
-    22.23.4 (nvm: 22, 20, 19); `ci-cd-pipeline.yml` and `release-android-apk.yml` use 22.
-  - Android SDK platform 37 (compile and target SDK 37). `D:\Android\Sdk` has up to 36.
-  - No pull-request check builds the APK: `release-android-apk.yml` runs only from a release
-    tag, so a broken Gradle change would first fail during a release. Add a build-only Android
-    job (debug APK, no signing) before moving.
-  - A phone test: on Android the System Bars default `insetsHandling` changes from `css` to
-    `native` (the app paints the bars through `nativeSystemBars.ts` and `WindowChromePlugin`;
-    no CSS uses `--safe-area-inset-*`), minimum SDK 24 → 26 (Android 7 phones can no longer
-    install it), R8 on release builds (already `minifyEnabled true`).
-  - Already in place: Android Studio 2026.2, JDK 21, AGP 9.4.1, `EdgeToEdge.enable` in
-    `MainActivity`, `proguard-android-optimize.txt`, no Java API that Capacitor 9 removes.
-  - Edits the move needs: `variables.gradle` (guide values), Gradle wrapper 9.8.2, the
-    Cordova module out of `settings.gradle` and `app/build.gradle` (no Cordova plugin is used),
-    `targetSdkVersion` out of `app/build.gradle`, three AGP 8 flags out of
-    `gradle.properties`, all eight `@capacitor/*` packages to 9 in one PR (`dependabot.yml`
-    now groups the majors, so Dependabot's next run replaces #579).
+- ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
+  since v1.18.88". Ships with the next release.
+- **Todo 93: the app's offline cache never installs inside the Android app** (found in todo
+  92's phone test; no decision needed, not urgent). Capacitor's local server answers
+  `/favicon.ico` with an empty response on purpose (`WebViewLocalServer`, the same in 8.6.3
+  and 9.2.0), although the file is in the APK. The service worker precaches `favicon.ico`, gets
+  a 404, and its install fails ("bad-precaching-response"), so on Android the app never works
+  from the offline cache; the browser editions are not affected. Fix in the web build: leave
+  `favicon.ico` out of the precache list for native builds, or precache only `favicon.svg`.
 
 **Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
