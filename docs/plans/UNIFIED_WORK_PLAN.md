@@ -686,6 +686,14 @@ an `arg-type` ignore for `grade_sheet_export`. mypy 2.5.0 passed on `src/backend
 either. The `backend.*` sections there match nothing, because mypy runs on `src/backend`
 from the repository root; that predates this PR and is left as it is.
 
+- **The batch after #584** (`@dependabot rebase` on each): #572 and #575 closed as up to date;
+  #571 and #576 were replaced by #585 (the pip group without OpenTelemetry: `fastapi` 0.168.3,
+  `uvicorn` 0.58.0, `python-multipart` 0.0.36, `prometheus-client` 0.27.0, `redis` 8.2.1,
+  `ruff` 0.17.8, `virtualenv` 21.19.0) and #586 (the npm group, 112 minor and patch updates).
+  Merged, all checks green: #573 (`pypdf` 7.4.1, tests only), #586, #585 and #574 (`mypy`
+  2.5.0). `main`'s CI/CD green again on `b6d5eccb7`.
+- **#579 (`@capacitor/core` 9) stays open:** todo 92.
+
 **2026-12-14 (#570): the cloud VM keeps itself above Oracle's idle threshold** (nothing ships;
 the VM only). The free trial ended on 13 December. A read-only check found the VM at about
 1 % CPU and 18 % memory, under the 20 % at which Oracle can reclaim an idle Always Free
@@ -4239,6 +4247,32 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-21.** The Dependabot batch of 21 December is merged, apart from #579
+(under "On `main` since v1.18.88"). `main`'s CI/CD had been red since mypy 2.5.0 came out; #584
+fixed it. Unreleased on `main`: dependency updates and #569's test change. A release needs the
+owner's yes.
+
+- **Todo 92: Capacitor 9 for the Android app** (the owner: "move the app to Capacitor 9 if all
+  the prerequisites are covered"; they were not, so nothing moved). What is missing, from
+  Capacitor's guide "Updating from Capacitor 8 to Capacitor 9":
+  - Node 24 or newer (`@capacitor/cli` 9 declares `node >=24`). The development PC has Node
+    22.23.4 (nvm: 22, 20, 19); `ci-cd-pipeline.yml` and `release-android-apk.yml` use 22.
+  - Android SDK platform 37 (compile and target SDK 37). `D:\Android\Sdk` has up to 36.
+  - No pull-request check builds the APK: `release-android-apk.yml` runs only from a release
+    tag, so a broken Gradle change would first fail during a release. Add a build-only Android
+    job (debug APK, no signing) before moving.
+  - A phone test: on Android the System Bars default `insetsHandling` changes from `css` to
+    `native` (the app paints the bars through `nativeSystemBars.ts` and `WindowChromePlugin`;
+    no CSS uses `--safe-area-inset-*`), minimum SDK 24 → 26 (Android 7 phones can no longer
+    install it), R8 on release builds (already `minifyEnabled true`).
+  - Already in place: Android Studio 2026.2, JDK 21, AGP 9.4.1, `EdgeToEdge.enable` in
+    `MainActivity`, `proguard-android-optimize.txt`, no Java API that Capacitor 9 removes.
+  - Edits the move needs: `variables.gradle` (guide values), Gradle wrapper 9.8.2, the
+    Cordova module out of `settings.gradle` and `app/build.gradle` (no Cordova plugin is used),
+    `targetSdkVersion` out of `app/build.gradle`, three AGP 8 flags out of
+    `gradle.properties`, all eight `@capacitor/*` packages to 9 in one PR (`dependabot.yml`
+    now groups the majors, so Dependabot's next run replaces #579).
 
 **Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
