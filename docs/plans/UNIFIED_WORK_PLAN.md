@@ -679,6 +679,12 @@ installing Node 24 and SDK 37 on this PC, plus a phone test"). **Phones on Andro
   installed with the new `android sdk` command (`sdkmanager` is deprecated).
 - **Packages:** the eight `@capacitor/*` packages to 9 (core, android, cli 9.2.0; app, network,
   preferences, share 9.0.3; filesystem 9.0.0). Replaces Dependabot's #579 (core alone).
+  `@capacitor/cli` moves to `devDependencies`, as Capacitor's docs install it: it is a build
+  tool, and through `native-run` and `xcode` (iOS only) it pulls `plist` 3.1.1, which has a
+  high advisory (GHSA-rwwr-mcmf-whxp, fixed only in 5.0.1, which the CLI's `^3.1.0` does not
+  allow). The CI scan audits production dependencies only, with npm 11 since Node 24, and
+  failed on it. Every install that builds the app (CI, Dockerfiles, installer workflow)
+  installs development dependencies too.
 - **Android project** (by hand: `npx cap migrate` refuses a monorepo): `variables.gradle` to the
   guide's values (`androidxCredentialsVersion` 1.5.0 kept for `SavedLoginPlugin`); the Cordova
   module out of `settings.gradle`, `app/build.gradle` and the generated
