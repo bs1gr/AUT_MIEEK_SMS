@@ -670,6 +670,22 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-21 (#584): the week's Dependabot batch could not pass CI, and `main` was red** (tests
+and build only, plus the OpenTelemetry pins). Every pip and npm pull request of the batch (#571
+to #576, #579) failed, and so did `main`'s CI/CD on `8078b4dea` (Backend Linting): the floor
+`mypy>=2.4.1` already installs 2.5.0 in CI. mypy 2.5.0 finds one error: `rows_data` in
+`export_attendance_analytics_pdf` was inferred as `list[object]`, so it is now annotated
+`list[list[Any]]`. OpenTelemetry was split over three pull requests again (#571, #572, #575):
+1.46.2 next to 0.67b1 is "ResolutionImpossible", so all five packages move together here (API,
+SDK and exporter 1.46.2; instrumentation and semantic conventions 0.67b2). `dependabot.yml`
+now groups `opentelemetry-*` (pip) and the `@capacitor/*` major updates (npm; #579 moved
+`@capacitor/core` to 9 alone, which the other Capacitor packages' peer ranges refuse).
+`config/mypy.ini` is unchanged: the first version of this PR renamed `[mypy-backend.routers.*]`
+to `src.backend.routers.*`, which would have stopped type-checking every router, and added
+an `arg-type` ignore for `grade_sheet_export`. mypy 2.5.0 passed on `src/backend` without
+either. The `backend.*` sections there match nothing, because mypy runs on `src/backend`
+from the repository root; that predates this PR and is left as it is.
+
 **2026-12-14 (#570): the cloud VM keeps itself above Oracle's idle threshold** (nothing ships;
 the VM only). The free trial ended on 13 December. A read-only check found the VM at about
 1 % CPU and 18 % memory, under the 20 % at which Oracle can reclaim an idle Always Free

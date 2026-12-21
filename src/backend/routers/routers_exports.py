@@ -2151,7 +2151,7 @@ def export_attendance_analytics_pdf(request: Request, db: Session = Depends(get_
             date_range = f"{format_date_value(sorted_dates[0], lang)} → {format_date_value(sorted_dates[-1], lang)}"
 
         headers = [t("label_metric", lang), t("label_value", lang)]
-        rows_data = [
+        rows_data: list[list[Any]] = [
             [t("label_total_records", lang), total_records],
             [t("label_unique_students", lang), len(unique_students)],
             [t("label_unique_courses", lang), len(unique_courses)],
