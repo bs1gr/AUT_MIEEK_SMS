@@ -15,7 +15,7 @@ httpx>=0.29.0
 python-multipart>=0.0.34
 protobuf>=7.37.0  # CVE-2026-0994 fixed since 6.x
 types-requests>=2.33.0.20261030
-pypdf>=7.3.1,<7.4  # tests read the report PDFs with whitespace flattened: 7.2 prints a table row on one line
+pypdf>=7.4.1,<7.5  # tests read the report PDFs with whitespace flattened: 7.2 prints a table row on one line
 
 # Security constraints for development transitive dependencies
 filelock>=4.3.0  # 30 advisories of 2026-12-06 fixed in 4.3.0
