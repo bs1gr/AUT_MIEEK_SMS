@@ -78,7 +78,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'  # Capacitor 8 CLI needs Node >= 22 (matches ci-cd-pipeline NODE_VERSION)
+          node-version: '24'  # Capacitor 9 CLI needs Node >= 24 (matches ci-cd-pipeline NODE_VERSION)
 
       - name: Install frontend dependencies
         run: |
@@ -138,6 +138,11 @@ jobs:
       - name: Accept Android SDK licenses
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses 2>/dev/null || true
+
+      - name: Install Android platform and build tools 37
+        run: |
+          # Capacitor 9 compiles against SDK 37; the runner image may not have it yet.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
 
       - name: Decode signing keystore
         id: keystore

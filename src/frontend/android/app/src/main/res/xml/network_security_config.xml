@@ -2,6 +2,7 @@
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <!-- Allow cleartext HTTP globally: this app connects to private networks (Tailscale VPN,
          LAN) where HTTP is acceptable — Tailscale encrypts the tunnel at the OS level. -->
+    <!-- capacitor:cleartext orig=true -->
     <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>
             <certificates src="system" />

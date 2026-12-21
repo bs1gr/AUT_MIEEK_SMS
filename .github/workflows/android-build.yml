@@ -1,0 +1,95 @@
+name: Android Build Check
+
+# Builds the Android app (a debug APK, no release key, nothing published) for every change that
+# can break it, so a broken Gradle or Capacitor change fails on its pull request and not in the
+# middle of a release (release-android-apk.yml is the only other place the APK is built, and it
+# runs only from a release tag).
+
+on:
+  pull_request:
+    paths:
+      - 'src/frontend/android/**'
+      - 'src/frontend/package.json'
+      - 'src/frontend/package-lock.json'
+      - 'src/frontend/capacitor.config.ts'
+      - '.github/workflows/android-build.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/frontend/android/**'
+      - 'src/frontend/package.json'
+      - 'src/frontend/package-lock.json'
+      - 'src/frontend/capacitor.config.ts'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  android-debug:
+    name: Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'  # Capacitor 9 CLI needs Node >= 24
+          cache: 'npm'
+          cache-dependency-path: src/frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: src/frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web app
+        working-directory: src/frontend
+        env:
+          VITE_API_URL: ""
+        run: npm run build
+
+      - name: Sync web assets to the Android project
+        working-directory: src/frontend
+        run: npx cap sync android
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Android SDK (platform and build tools 37)
+        run: |
+          set -euo pipefail
+          echo "sdk.dir=$ANDROID_HOME" > src/frontend/android/local.properties
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+
+      - name: Build the debug APK
+        working-directory: src/frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --console=plain
+
+      - name: Check the APK
+        run: |
+          set -euo pipefail
+          APK=src/frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          SIZE=$(stat -c%s "$APK")
+          echo "app-debug.apk: $SIZE bytes"
+          if [ "$SIZE" -lt 3000000 ]; then
+            echo "::error::The APK is smaller than 3 MB; the web assets are probably missing"
+            exit 1
+          fi
