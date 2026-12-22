@@ -24,8 +24,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // No targetSdkVersion: AGP 9 takes it from compileSdk (variables.gradle keeps the value
         // for Capacitor's own modules).
-        versionCode 118088
-        versionName "1.18.88"
+        versionCode 118089
+        versionName "1.18.89"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

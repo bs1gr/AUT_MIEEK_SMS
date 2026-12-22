@@ -64,6 +64,59 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.89] - 2026-12-22
+
+### Features
+- **android**: Capacitor 9 (todo 92) (#588)
+
+### Bug Fixes
+- **android**: the app's offline cache installs - favicon.ico out of the precache list (todo 93) (#590)
+
+### Documentation
+- **plan**: catch up to 22 December; todo 94 (mypy.ini dead sections, mypy floor) (#589)
+- **plan**: record the 21 December Dependabot batch; todo 92 (Capacitor 9) (#587)
+- **plan**: #570 merged (cloud VM keep-alive after the Oracle free trial ended)
+- **plan**: the dependency updates of 14 December and #569 are merged
+- **plan**: v1.18.88 released and verified; todo 91 (flaky port test)
+
+### Tests
+- **lite**: port holders move to another number when Windows refuses one (todo 91) (#569)
+
+### Dependencies
+- update pypdf requirement in /src/backend (#594)
+- bump the pip-minor-patch group in /src/backend with 3 updates (#593)
+- bump the npm-minor-patch group in /src/frontend with 23 updates (#595)
+- bump @babel/plugin-transform-json-strings in /src/frontend (#597)
+- bump @babel/plugin-transform-class-static-block in /src/frontend (#599)
+- bump @babel/plugin-transform-spread in /src/frontend (#596)
+- bump @babel/plugin-transform-nullish-coalescing-operator (#598)
+- update mypy requirement from >=2.4.1 to >=2.5.0 in /src/backend (#574)
+- bump the pip-minor-patch group across 1 directory with 7 updates (#585)
+- bump the npm-minor-patch group across 1 directory with 112 updates (#586)
+- update pypdf requirement in /src/backend (#573)
+- bump semver from 7.8.5 to 7.8.6 in /src/frontend (#583)
+- bump @babel/plugin-transform-explicit-resource-management (#581)
+- bump @babel/plugin-transform-for-of in /src/frontend (#582)
+- bump @babel/plugin-transform-private-methods in /src/frontend (#580)
+- bump @babel/plugin-transform-async-generator-functions (#578)
+- bump @babel/plugin-transform-sticky-regex in /src/frontend (#577)
+- bump framer-motion from 14.14.0 to 15.0.2 in /src/frontend (#567)
+- bump the npm-minor-patch group across 1 directory with 108 updates (#568)
+- update pypdf requirement in /src/backend (#562)
+- bump the pip-minor-patch group in /src/backend with 6 updates (#561)
+- bump @babel/plugin-transform-block-scoped-functions (#566)
+- bump @babel/plugin-transform-private-property-in-object (#564)
+- bump @babel/plugin-transform-async-to-generator in /src/frontend (#565)
+
+### CI/CD
+- bump actions/create-github-app-token from 3.4.0 to 3.5.0 (#592)
+- **audit**: ignore the Pillow ImageMath advisory GHSA-rr9w-vmjp-9cg9, with a test for why it is safe (todo 95) (#600)
+- **deps**: align OTel line, fix mypy 2.5 router check, and group coupled Dependabot updates (#584)
+
+### Chores
+- **mypy**: drop the eight per-module sections that never applied; pin mypy; own Dependabot PR (todo 94) (#591)
+
 ## [1.18.88] - 2026-12-14
 
 ### Bug Fixes
@@ -5341,6 +5394,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
