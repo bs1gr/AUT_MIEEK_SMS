@@ -23,6 +23,10 @@ updates:
       pip-minor-patch:
         patterns:
           - "*"
+        # mypy is pinned exactly and finds new errors with each release: its update comes
+        # as a pull request of its own, so a failing one does not hold back the others.
+        exclude-patterns:
+          - "mypy"
         update-types:
           - "minor"
           - "patch"
