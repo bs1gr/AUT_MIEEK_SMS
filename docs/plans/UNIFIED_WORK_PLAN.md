@@ -670,6 +670,29 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-22 (#590): the Android app's offline cache installs** (todo 93; no decision needed).
+Capacitor's local server answers `/favicon.ico` with an empty response on purpose, so the service
+worker's precache list, which named the file, failed its install in the app
+("bad-precaching-response") and the app never had its offline cache. `vite.config.ts` now takes
+its two lists from the new `src/frontend/pwaPrecache.ts`, which leaves `favicon.ico` out of the
+named assets and, through `globIgnores`, out of the glob; `favicon.svg` and the other icons stay.
+It is the same for every build, because **the Android release is built with a plain
+`npm run build`** (`release-android-apk.yml`, `android-build.yml`), not `--mode android`: a
+fix keyed on that mode would never have reached the APK. The browser still fetches the `.ico` for
+its tab icon. `pwaPrecache.test.ts` (4 tests; the one reading `vite.config.ts` fails on the old
+config) also fails if either workflow moves to an Android mode, whose base path (`./`) has not
+been tried on a device.
+
+- **Checked on the emulator** (`sms_smoke_36`, API 36; debug builds of the release workflow's own
+  steps, `npm run build` then `cap sync`, with WebView debugging switched on in the local copy
+  only; the page asked through the DevTools protocol over `adb forward`): the old config leaves
+  no service worker registered, none controlling the page and 13 orphaned cache entries; with the
+  fix the worker is `activated`, controls the page, and 82 entries are precached. The APK's
+  `sw.js` no longer names `favicon.ico`; the file itself stays in the APK. Not tried on the
+  owner's phone. It reaches users with the next APK, since the web bundle is inside it.
+- **#589 merged** (`7e31fecd0`; its tree equals the gated one): the plan caught up to 22
+  December and todo 94 was opened.
+
 **2026-12-21 (#588): the Android app moves to Capacitor 9** (todo 92; the owner: "start Todo 92:
 installing Node 24 and SDK 37 on this PC, plus a phone test"). **Phones on Android 7 (API 24 and
 25) can no longer install the app** (minimum API 26); target and compile SDK 37 (Android 17).
@@ -4301,18 +4324,16 @@ since v1.18.88"); #579 was closed and replaced by #588 (Capacitor 9). `main`'s C
 red since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `525c9980c`.
 Unreleased on `main`: the dependency updates, #569's test change and #588, which moves the
 Android app to Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
-to the next release. Open and needing no decision: todos 93 and 94. A release needs the
-owner's yes.
+to the next release. Open and needing no decision: todo 94 (todo 93 is done in #590). A release
+needs the owner's yes.
 
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
   since v1.18.88". Ships with the next release.
-- **Todo 93: the app's offline cache never installs inside the Android app** (found in todo
-  92's phone test; no decision needed, not urgent). Capacitor's local server answers
-  `/favicon.ico` with an empty response on purpose (`WebViewLocalServer`, the same in 8.6.3
-  and 9.2.0), although the file is in the APK. The service worker precaches `favicon.ico`, gets
-  a 404, and its install fails ("bad-precaching-response"), so on Android the app never works
-  from the offline cache; the browser editions are not affected. Fix in the web build: leave
-  `favicon.ico` out of the precache list for native builds, or precache only `favicon.svg`.
+- ~~**Todo 93: the app's offline cache never installs inside the Android app.**~~ **Done
+  2026-12-22 (#590)**, under "On `main` since v1.18.88": `favicon.ico` is out of the precache
+  list. Found in todo 92's phone test: Capacitor's local server answers `/favicon.ico` with an
+  empty response on purpose (`WebViewLocalServer`, the same in 8.6.3 and 9.2.0), so the
+  service worker's install failed. Ships with the next release.
 - **Todo 94: `config/mypy.ini` has sections that match nothing, and `mypy` is only a floor**
   (found with #584; no decision needed, not urgent). mypy runs on `src/backend` from the
   repository root, so it names every file `src.backend.…` (`mypy -v` shows it), and none of the

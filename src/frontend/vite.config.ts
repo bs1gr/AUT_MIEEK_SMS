@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 import { readFileSync } from 'fs'
+import { precacheAssets } from './pwaPrecache'
 
 // Inject version from package.json (strip 'v' prefix if present)
 let version = 'dev';
@@ -20,13 +21,15 @@ const configDir = import.meta.dirname;
 export default defineConfig(({ mode }) => {
   // Capacitor serves from file:// — relative base required for Android builds
   const isAndroid = mode === 'android';
+  // The Android app's local server refuses /favicon.ico, which fails the worker's install (todo 93).
+  const { includeAssets, globIgnores } = precacheAssets();
   return {
   base: isAndroid ? './' : '/',
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
+      includeAssets,
       manifest: {
         name: 'Student Management System',
         short_name: 'SMS',
@@ -82,7 +85,7 @@ export default defineConfig(({ mode }) => {
         // jpg: the Credits logo (AUT_Logo_realistic_Credits.jpg) was never precached, so a page
         // served from the cache showed it broken whenever the server had no copy to fall back on.
         globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
-        globIgnores: ['**/node_modules/**/*', './**/*.map'],
+        globIgnores,
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB max per file
         // IMPORTANT: Never cache API responses - always fetch fresh data
         navigateFallbackDenylist: [/^\/api/],
