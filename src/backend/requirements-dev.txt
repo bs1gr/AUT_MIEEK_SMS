@@ -12,8 +12,8 @@ pytest-asyncio==1.5.0  # required for pytest>=9 support (0.23.5 capped pytest<9)
 mypy==2.5.0  # exact like ruff: a floor lets a new release turn main red before Dependabot's PR (21 Dec 2026)
 aiosqlite==0.22.1
 httpx>=0.29.0
-python-multipart>=0.0.36
-protobuf>=7.37.0  # CVE-2026-0994 fixed since 6.x
+python-multipart>=0.0.37
+protobuf>=7.37.1  # CVE-2026-0994 fixed since 6.x
 types-requests>=2.33.0.20261030
 pypdf>=7.4.1,<7.5  # tests read the report PDFs with whitespace flattened: 7.2 prints a table row on one line
 
