@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.88
-**Last Updated**: December 14, 2026
+**Last Updated**: December 22, 2026
 **Status**: ✅ **v1.18.88 released 2026-12-14** (tag on `e810cf18e`, 06:11 local, run by the
 assistant; the owner: "remove exit-all, then release v1.18.88"). It carries everything that was
 on `main` since v1.18.87 (under "In v1.18.88"): #559 (SMS Lite comes back by itself after its
@@ -735,7 +735,12 @@ from the repository root; that predates this PR and is left as it is.
   `ruff` 0.17.8, `virtualenv` 21.19.0) and #586 (the npm group, 112 minor and patch updates).
   Merged, all checks green: #573 (`pypdf` 7.4.1, tests only), #586, #585 and #574 (`mypy`
   2.5.0). `main`'s CI/CD green again on `b6d5eccb7`.
-- **#579 (`@capacitor/core` 9) stays open:** todo 92.
+- **Merged earlier that morning, before #584** (Dependabot's npm patch updates, build only):
+  #577, #578, #580, #581 and #582 (`@babel/plugin-transform-*`: sticky-regex 7.29.17,
+  async-generator-functions 7.29.18, private-methods 7.29.17, explicit-resource-management
+  7.29.17, for-of 7.29.17) and #583 (`semver` 7.8.6).
+- **#579 (`@capacitor/core` 9) stayed open for todo 92:** it was closed that evening and
+  replaced by #588 (the entry above).
 
 **2026-12-14 (#570): the cloud VM keeps itself above Oracle's idle threshold** (nothing ships;
 the VM only). The free trial ended on 13 December. A read-only check found the VM at about
@@ -4291,9 +4296,12 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
-**Open work as of 2026-12-21.** The Dependabot batch of 21 December is merged, apart from #579
-(under "On `main` since v1.18.88"). `main`'s CI/CD had been red since mypy 2.5.0 came out; #584
-fixed it. Unreleased on `main`: dependency updates and #569's test change. A release needs the
+**Open work as of 2026-12-22.** The Dependabot batch of 21 December is merged (under "On `main`
+since v1.18.88"); #579 was closed and replaced by #588 (Capacitor 9). `main`'s CI/CD had been
+red since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `525c9980c`.
+Unreleased on `main`: the dependency updates, #569's test change and #588, which moves the
+Android app to Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
+to the next release. Open and needing no decision: todos 93 and 94. A release needs the
 owner's yes.
 
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
@@ -4305,6 +4313,21 @@ owner's yes.
   a 404, and its install fails ("bad-precaching-response"), so on Android the app never works
   from the offline cache; the browser editions are not affected. Fix in the web build: leave
   `favicon.ico` out of the precache list for native builds, or precache only `favicon.svg`.
+- **Todo 94: `config/mypy.ini` has sections that match nothing, and `mypy` is only a floor**
+  (found with #584; no decision needed, not urgent). mypy runs on `src/backend` from the
+  repository root, so it names every file `src.backend.…` (`mypy -v` shows it), and none of the
+  eight sections written for `backend.…` modules (`migrations`, `tests`,
+  `services.report_exporters`, `routers.*`, `admin_routes`, `error_handlers`, `main`, and
+  `tests.*`) applies to a checked file; `--warn-unused-configs` itself lists four of them as
+  unused. The routers, `admin_routes`,
+  `error_handlers` and `main` are therefore type-checked, whatever the file says (mypy 2.5.0
+  found its one error in a router); only `migrations` and `tests` are kept out, by `exclude`.
+  Renaming the sections to `src.backend.…`, as the first version of #584 did, would switch that
+  checking off. Fix: delete the dead sections with a comment saying why, and run mypy before and
+  after to show the result is the same. Second part: `requirements-dev.txt` has `mypy>=2.5.0`, a
+  floor (`ruff` is exact), so a new mypy release turns `main` red before Dependabot's pull
+  request arrives, as on 21 December. Pin it exactly, so the release comes as a Dependabot pull
+  request that fails by itself.
 
 **Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
