@@ -670,6 +670,25 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-22 (#591): mypy's configuration says what it does, and `mypy` is pinned** (todo 94;
+tests, CI and configuration only, nothing ships). `config/mypy.ini` lost its eight per-module
+sections: mypy names every checked file `src.backend.…`, so none of the `backend.…` sections
+applied. Shown by planting an `assignment` error and a `list-item` error in each of `main`,
+`error_handlers`, `admin_routes`, `routers_exports` and `report_exporters` (whose section had
+`disable_error_code = list-item`): with the sections in place mypy reported all ten, with them
+gone the same ten (line for line), and the clean tree passes both ways (216 files). Migrations
+and tests stay out by `exclude`, as before. `requirements-dev.txt` now has `mypy==2.5.0` (it was
+`>=2.5.0`; `ruff` is exact too). `commit-ready-smoke.yml` installs an unpinned `mypy` first and
+`requirements-dev.txt` after, so pip puts it back to the pin there as well. `dependabot.yml`
+takes `mypy` out of the `pip-minor-patch` group (`exclude-patterns`, a key of Dependabot's
+published schema, which says it then raises single pull requests for it): a new release comes as
+a pull request of its own and fails by itself, instead of holding back the week's other
+updates. `test_mypy_config.py` (4 tests, three of them fail on the old files) refuses a
+per-module section not written `src.backend.…`, checks that `exclude` still keeps migrations and
+tests out, and checks the pin and the exclusion.
+
+- **#590 merged** (`ee1a1529e`; its tree equals the gated one; no check failed).
+
 **2026-12-22 (#590): the Android app's offline cache installs** (todo 93; no decision needed).
 Capacitor's local server answers `/favicon.ico` with an empty response on purpose, so the service
 worker's precache list, which named the file, failed its install in the app
@@ -688,8 +707,11 @@ been tried on a device.
   only; the page asked through the DevTools protocol over `adb forward`): the old config leaves
   no service worker registered, none controlling the page and 13 orphaned cache entries; with the
   fix the worker is `activated`, controls the page, and 82 entries are precached. The APK's
-  `sw.js` no longer names `favicon.ico`; the file itself stays in the APK. Not tried on the
-  owner's phone. It reaches users with the next APK, since the web bundle is inside it.
+  `sw.js` no longer names `favicon.ico`; the file itself stays in the APK. **Then on the owner's
+  phone** (Galaxy A55, Android 17, over Wi-Fi debugging, the same two builds): the same result,
+  no worker and 13 stray entries before, an activated worker controlling the page and 82
+  entries after; the debug copy was uninstalled again. It reaches users with the next APK,
+  since the web bundle is inside it.
 - **#589 merged** (`7e31fecd0`; its tree equals the gated one): the plan caught up to 22
   December and todo 94 was opened.
 
@@ -4324,8 +4346,8 @@ since v1.18.88"); #579 was closed and replaced by #588 (Capacitor 9). `main`'s C
 red since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `525c9980c`.
 Unreleased on `main`: the dependency updates, #569's test change and #588, which moves the
 Android app to Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
-to the next release. Open and needing no decision: todo 94 (todo 93 is done in #590). A release
-needs the owner's yes.
+to the next release. **Nothing is open that needs no decision** (todos 93 and 94 are done, in
+#590 and #591). A release needs the owner's yes.
 
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
   since v1.18.88". Ships with the next release.
@@ -4334,21 +4356,15 @@ needs the owner's yes.
   list. Found in todo 92's phone test: Capacitor's local server answers `/favicon.ico` with an
   empty response on purpose (`WebViewLocalServer`, the same in 8.6.3 and 9.2.0), so the
   service worker's install failed. Ships with the next release.
-- **Todo 94: `config/mypy.ini` has sections that match nothing, and `mypy` is only a floor**
-  (found with #584; no decision needed, not urgent). mypy runs on `src/backend` from the
-  repository root, so it names every file `src.backend.…` (`mypy -v` shows it), and none of the
-  eight sections written for `backend.…` modules (`migrations`, `tests`,
-  `services.report_exporters`, `routers.*`, `admin_routes`, `error_handlers`, `main`, and
-  `tests.*`) applies to a checked file; `--warn-unused-configs` itself lists four of them as
-  unused. The routers, `admin_routes`,
-  `error_handlers` and `main` are therefore type-checked, whatever the file says (mypy 2.5.0
-  found its one error in a router); only `migrations` and `tests` are kept out, by `exclude`.
-  Renaming the sections to `src.backend.…`, as the first version of #584 did, would switch that
-  checking off. Fix: delete the dead sections with a comment saying why, and run mypy before and
-  after to show the result is the same. Second part: `requirements-dev.txt` has `mypy>=2.5.0`, a
-  floor (`ruff` is exact), so a new mypy release turns `main` red before Dependabot's pull
-  request arrives, as on 21 December. Pin it exactly, so the release comes as a Dependabot pull
-  request that fails by itself.
+- ~~**Todo 94: `config/mypy.ini` has sections that match nothing, and `mypy` is only a
+  floor.**~~ **Done 2026-12-22 (#591)**, under "On `main` since v1.18.88". Found with #584: mypy
+  runs on `src/backend` from the repository root, so it names every file `src.backend.…`
+  (`mypy -v` shows it), and none of the eight sections written for `backend.…` modules applied
+  to a checked file (`--warn-unused-configs` lists only four of them as unused). The routers,
+  `admin_routes`, `error_handlers`, `main` and `report_exporters` were type-checked all along;
+  renaming the sections to `src.backend.…`, as the first version of #584 did, would have
+  switched that off. They are deleted, and `mypy` is pinned exactly (it was a floor, which turned
+  `main` red on 21 December before Dependabot's pull request arrived).
 
 **Open work as of 2026-12-14, after the release.** v1.18.88 is released (the top of this plan).
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
