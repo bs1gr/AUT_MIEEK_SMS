@@ -1,8 +1,42 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.88
+**Current Version**: 1.18.89
 **Last Updated**: December 22, 2026
-**Status**: ✅ **v1.18.88 released 2026-12-14** (tag on `e810cf18e`, 06:11 local, run by the
+**Status**: ✅ **v1.18.89 released 2026-12-22** (tag on `542064821`, 17:33 local, run by the
+assistant; the owner: "release v1.18.89"). It carries everything that was on `main` since
+v1.18.88 (under "In v1.18.89"): #588 (the Android app on Capacitor 9: **Android 7, API 24 and
+25, can no longer install it**; minimum API 26), #590 (the app's offline cache installs), the
+dependency updates of 14, 21 and 22 December (FastAPI 0.168.3, Starlette 1.11.1, Uvicorn 0.58.0,
+OpenTelemetry 1.46.2, 217 package versions in the web interface's lock file, Vite 8.4.4 among
+them) and, with nothing shipped, #569, #584, #591 and #600 (tests, CI and configuration).
+**No database change:** v1.18.85 to v1.18.89 work on the same database. **The cloud VM and the
+Docker test install are still on v1.18.88**; each update is a yes of its own from the owner.
+
+- **How it went:** a smoke test of SMS Lite built from `66adde89c` (VERSION v1.18.89; `npm ci` in
+  the main tree first, and the smoke venv brought to the new requirements): v1.18.88 seeds a
+  profile (17/17), v1.18.89 on it (15/15), every page as a teacher (14) and an administrator
+  (17) in English and Greek, an encrypted backup made, listed and restored (4 students before
+  and after), the update check says "no update", v1.18.88 again on it (6/6). **`RELEASE_READY`'s
+  first run stopped at its dependency step, before any bump:** `pip install --upgrade -r
+  requirements-dev.txt` could not replace `.venv\Scripts\ruff.exe`, which the editor's `ruff
+  server` holds open (the same as in November and on 14 December). Renaming the file aside
+  (`ruff.exe.old-…`; Windows allows that for a running program) and installing by hand (ruff
+  0.17.8, mypy 2.5.0, pypdf 7.4.2) fixed it; the second run (15:45 to 17:14) passed and went out
+  as one commit, `542064821`. **The hand-written release body went in without a second gate:**
+  `GENERATE_RELEASE_DOCS.ps1` keeps notes that already exist ("curated"), so the two note files
+  were placed in the working tree while the installer was building, and the run's own final
+  `COMMIT_READY -Quick` covered them. The editor had rewritten `student-management-system.code-workspace`
+  (a Java setting) after the run began; `git update-index --assume-unchanged` kept it out of the
+  release commit and was undone afterwards, the file on disk untouched. CI/CD, E2E, the Android
+  build check and the Docker build check (amd64 and arm64) were green on `542064821` before the tag.
+- **Verified:** installer 88,074,208 B, SHA-256 `358d9778…228c` = GitHub's digest, Authenticode
+  Valid (AUT MIEEK, `2693C1B1…075D`, DigiCert timestamp), file version v1.18.89, not the local
+  build (90,687,616 B); APK 4,700,216 B `84ccae3f…4837` = digest, versionCode 118089, min SDK 26,
+  target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
+  The APK was not installed on a phone after publication; the Capacitor 9 build and the cache fix
+  were tried on the emulator and on the owner's phone as test builds (#588, #590).
+
+**Previously: v1.18.88 released 2026-12-14** (tag on `e810cf18e`, 06:11 local, run by the
 assistant; the owner: "remove exit-all, then release v1.18.88"). It carries everything that was
 on `main` since v1.18.87 (under "In v1.18.88"): #559 (SMS Lite comes back by itself after its
 own Update, and Setup starts it without administrator rights), #560 (the broken `exit-all`
@@ -668,10 +702,14 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.88 (unreleased)
+### In v1.18.89
+
+Released 2026-12-22 (the top of this plan). Everything below came in after v1.18.88's tag; the
+entries are newest first.
 
 **2026-12-22 (#600): the weekly dependency audit ignores one advisory, on purpose** (todo 95;
-CI and tests only, nothing ships; the owner: "continue", to the proposal to ignore it).
+CI and tests only, nothing ships; the owner: "continue", to the proposal to ignore it; merged
+as `769967351`, its tree equal to the gated one).
 GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940: Pillow's `ImageMath` divide or modulo of `INT32_MIN` by
 `-1` raises a hardware exception; medium) was published on 22 December at 00:26 UTC against
 Pillow `<= 13.0.0`, the latest release, so **no fixed version exists**. It turned `Backend Dependency Audit` red: on
@@ -689,10 +727,13 @@ update that does comes as Dependabot's own pull request, red, and reopens the qu
 
 - **#591 merged** (`64c037d74`; its tree equals the gated one). `main`'s workflows on it all
   passed, Dependabot's update jobs too, so GitHub accepts the new `exclude-patterns` key.
-- **The Dependabot batch of 22 December** (#592 to #599): the Babel patches #596 to #599 merged;
-  #592 (an Actions bump), #593 and #594 (pip: `starlette` 1.11.1, `python-multipart` 0.0.37,
-  `protobuf` 7.37.1; `pypdf` 7.4.2) and #595 (npm, 23 updates) were open when this was written,
-  #593 and #594 red on the Pillow audit alone. No `mypy` pull request came: 2.5.0 is current.
+- **The Dependabot batch of 22 December** (#592 to #599), all merged: the Babel patches #596 to
+  #599, #592 (`create-github-app-token` 3.5.0, `57991c63f`), #595 (npm, 23 updates,
+  `2e55ef048`), #593 (pip: `starlette` 1.11.1, `python-multipart` 0.0.37, `protobuf` 7.37.1,
+  `2917e27df`) and #594 (`pypdf` 7.4.2, `66adde89c`). #593 and #594 were red on the Pillow audit
+  alone; once #600 was in, a re-run kept the old merge ref and stayed red, so each got
+  `PUT /pulls/N/update-branch` and went green. No `mypy` pull request came: 2.5.0 is current.
+  `main`'s workflows on `66adde89c` all passed.
 
 **2026-12-22 (#591): mypy's configuration says what it does, and `mypy` is pinned** (todo 94;
 tests, CI and configuration only, nothing ships). `config/mypy.ini` lost its eight per-module
@@ -4365,30 +4406,40 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
-**Open work as of 2026-12-22.** The Dependabot batch of 21 December is merged (under "On `main`
-since v1.18.88"); #579 was closed and replaced by #588 (Capacitor 9). `main`'s CI/CD had been
-red since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `525c9980c`.
-Unreleased on `main`: the dependency updates, #569's test change and #588, which moves the
-Android app to Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
-to the next release. **Nothing is open that needs no decision** (todos 93 and 94 are done, in
-#590 and #591; todo 95 waits for a Pillow release, not for a decision). A release needs the
-owner's yes.
+**Open work as of 2026-12-22, after the release.** v1.18.89 is released (the top of this plan).
+Pre-flight before it: no open pull request, no Dependabot alert, `main`'s workflows green on
+`66adde89c`, no `startup_failure` run. **One code-scanning alert is open** (#1951, "Unified
+Security Audit": the Pillow advisory of todo 95). It comes from `ci-cd-pipeline.yml`'s
+consolidated SARIF upload, which does not use #600's ignore, and it is regenerated on every
+push to `main` until Pillow has a fix. The cloud VM and the Docker test install are on v1.18.88:
+**each update to v1.18.89 needs the owner's yes** (the test install from its Updates page, which
+the owner presses; the VM from the tag; no migration on either). **Nothing else is open that
+needs no decision.**
+
+**Open work as of 2026-12-22.** The Dependabot batch of 21 December is merged (under "In
+v1.18.89"); #579 was closed and replaced by #588 (Capacitor 9). `main`'s CI/CD had been red
+since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `525c9980c`. Unreleased
+at the time: the dependency updates, #569's test change and #588, which moves the Android app to
+Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates to v1.18.89.
+Todos 93 and 94 are done, in #590 and #591; todo 95 waits for a Pillow release, not for a
+decision.
 
 - **Todo 95: drop the Pillow ignore when Pillow ships a fix** (waits for a release, not for a
   decision). `backend-deps.yml` ignores GHSA-rr9w-vmjp-9cg9 (#600). When a Pillow release newer
   than 13.0.0 lists it as fixed, remove `--ignore-vuln GHSA-rr9w-vmjp-9cg9` there, and
   `test_audit_ignores.py` with it; the audit then checks the installed Pillow again. Pillow is
   not pinned (`reportlab` pulls it), so CI gets the release by itself: look at PyPI and at the
-  Sunday audit run (27 December and after).
-- ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
-  since v1.18.88". Ships with the next release.
+  Sunday audit run (27 December and after). Code-scanning alert #1951 (the same advisory, from
+  the CI pipeline's SARIF) closes by itself then; dismissing it before is the owner's call.
+- ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "In
+  v1.18.89". Released in v1.18.89.
 - ~~**Todo 93: the app's offline cache never installs inside the Android app.**~~ **Done
-  2026-12-22 (#590)**, under "On `main` since v1.18.88": `favicon.ico` is out of the precache
+  2026-12-22 (#590)**, under "In v1.18.89": `favicon.ico` is out of the precache
   list. Found in todo 92's phone test: Capacitor's local server answers `/favicon.ico` with an
   empty response on purpose (`WebViewLocalServer`, the same in 8.6.3 and 9.2.0), so the
-  service worker's install failed. Ships with the next release.
+  service worker's install failed. Released in v1.18.89.
 - ~~**Todo 94: `config/mypy.ini` has sections that match nothing, and `mypy` is only a
-  floor.**~~ **Done 2026-12-22 (#591)**, under "On `main` since v1.18.88". Found with #584: mypy
+  floor.**~~ **Done 2026-12-22 (#591)**, under "In v1.18.89". Found with #584: mypy
   runs on `src/backend` from the repository root, so it names every file `src.backend.…`
   (`mypy -v` shows it), and none of the eight sections written for `backend.…` modules applied
   to a checked file (`--warn-unused-configs` lists only four of them as unused). The routers,
@@ -4401,7 +4452,7 @@ owner's yes.
 Todo 91 (a port test that failed on a port Windows had just reserved) is fixed in #569.
 The Docker test install and the cloud VM are on v1.18.88 (the top of this plan). The
 Dependabot batch of 14 December came at 07:24 local (#561 to #568; #568 replaced the first
-npm group, #563) and is merged, as is #569 (under "On `main` since v1.18.88"). **Nothing is
+npm group, #563) and is merged, as is #569 (under "In v1.18.89"). **Nothing is
 open that needs no decision:** no open pull request and no open Dependabot or code-scanning
 alert. Unreleased on `main`: the dependency updates and #569's test change. A release needs
 the owner's yes. The next Dependabot batch is due on Monday, 21 December. Later that day the
