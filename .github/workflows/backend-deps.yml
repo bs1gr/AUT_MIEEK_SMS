@@ -34,7 +34,11 @@ jobs:
           pip install -r src/backend/requirements.txt -r src/backend/requirements-dev.txt
 
       - name: Run pip-audit
-        run: pip-audit --desc --format json --output backend-audit.json || true
+        # One advisory is ignored on purpose (plan todo 95): GHSA-rr9w-vmjp-9cg9, Pillow <= 13.0.0,
+        # ImageMath divides INT32_MIN by -1. It has no fixed release (13.0.0 is the latest), Pillow
+        # only comes through reportlab, and nothing here calls ImageMath (the premise is pinned in
+        # tests/test_audit_ignores.py). Remove the flag when a fixed Pillow is out.
+        run: pip-audit --desc --format json --output backend-audit.json --ignore-vuln GHSA-rr9w-vmjp-9cg9 || true
 
       - name: Check for vulnerabilities
         shell: bash
