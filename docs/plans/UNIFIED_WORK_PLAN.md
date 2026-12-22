@@ -670,6 +670,30 @@ word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.88 (unreleased)
 
+**2026-12-22 (#600): the weekly dependency audit ignores one advisory, on purpose** (todo 95;
+CI and tests only, nothing ships; the owner: "continue", to the proposal to ignore it).
+GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940: Pillow's `ImageMath` divide or modulo of `INT32_MIN` by
+`-1` raises a hardware exception; medium) was published on 22 December at 00:26 UTC against
+Pillow `<= 13.0.0`, the latest release, so **no fixed version exists**. It turned `Backend Dependency Audit` red: on
+#591 (which touches `requirements-dev.txt`, one of its triggers; merged over it, because the same
+audit fails on `main` with no change of mine, run 51021047365), and on Dependabot's pip pull
+requests #593 and #594. GitHub raised no Dependabot alert. Pillow comes only through `reportlab`
+5.1.3 (the PDF reports), so unlike orjson (#558) it cannot be dropped, and it cannot be reached
+either: no Python file of ours touches `ImageMath`, `reportlab` uses only `PIL.Image` and
+`ImageChops`, and no other installed package calls it. `backend-deps.yml` now runs `pip-audit
+… --ignore-vuln GHSA-rr9w-vmjp-9cg9` (tried with pip-audit 2.10.1 on Pillow 13.0.0: one finding
+becomes none, and the venv's other findings are still reported). `test_audit_ignores.py` (4
+tests; two fail on the old workflow, and a planted `ImageMath` use fails a third) pins the ignore
+list to this one id and fails if our code or `reportlab` ever calls `ImageMath`: a `reportlab`
+update that does comes as Dependabot's own pull request, red, and reopens the question.
+
+- **#591 merged** (`64c037d74`; its tree equals the gated one). `main`'s workflows on it all
+  passed, Dependabot's update jobs too, so GitHub accepts the new `exclude-patterns` key.
+- **The Dependabot batch of 22 December** (#592 to #599): the Babel patches #596 to #599 merged;
+  #592 (an Actions bump), #593 and #594 (pip: `starlette` 1.11.1, `python-multipart` 0.0.37,
+  `protobuf` 7.37.1; `pypdf` 7.4.2) and #595 (npm, 23 updates) were open when this was written,
+  #593 and #594 red on the Pillow audit alone. No `mypy` pull request came: 2.5.0 is current.
+
 **2026-12-22 (#591): mypy's configuration says what it does, and `mypy` is pinned** (todo 94;
 tests, CI and configuration only, nothing ships). `config/mypy.ini` lost its eight per-module
 sections: mypy names every checked file `src.backend.…`, so none of the `backend.…` sections
@@ -4347,8 +4371,15 @@ red since mypy 2.5.0 came out; #584 fixed it, and every workflow is green on `52
 Unreleased on `main`: the dependency updates, #569's test change and #588, which moves the
 Android app to Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
 to the next release. **Nothing is open that needs no decision** (todos 93 and 94 are done, in
-#590 and #591). A release needs the owner's yes.
+#590 and #591; todo 95 waits for a Pillow release, not for a decision). A release needs the
+owner's yes.
 
+- **Todo 95: drop the Pillow ignore when Pillow ships a fix** (waits for a release, not for a
+  decision). `backend-deps.yml` ignores GHSA-rr9w-vmjp-9cg9 (#600). When a Pillow release newer
+  than 13.0.0 lists it as fixed, remove `--ignore-vuln GHSA-rr9w-vmjp-9cg9` there, and
+  `test_audit_ignores.py` with it; the audit then checks the installed Pillow again. Pillow is
+  not pinned (`reportlab` pulls it), so CI gets the release by itself: look at PyPI and at the
+  Sunday audit run (27 December and after).
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "On `main`
   since v1.18.88". Ships with the next release.
 - ~~**Todo 93: the app's offline cache never installs inside the Android app.**~~ **Done
