@@ -1,7 +1,7 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.89
-**Last Updated**: December 22, 2026
+**Last Updated**: December 28, 2026
 **Status**: ✅ **v1.18.89 released 2026-12-22** (tag on `542064821`, 17:33 local, run by the
 assistant; the owner: "release v1.18.89"). It carries everything that was on `main` since
 v1.18.88 (under "In v1.18.89"): #588 (the Android app on Capacitor 9: **Android 7, API 24 and
@@ -11,6 +11,8 @@ OpenTelemetry 1.46.2, 217 package versions in the web interface's lock file, Vit
 them) and, with nothing shipped, #569, #584, #591 and #600 (tests, CI and configuration).
 **No database change:** v1.18.85 to v1.18.89 work on the same database. **The cloud VM and the
 Docker test install are still on v1.18.88**; each update is a yes of its own from the owner.
+**On `main` since it, unreleased:** the dependency updates of 28 December (under "On `main`
+since v1.18.89").
 
 - **How it went:** a smoke test of SMS Lite built from `66adde89c` (VERSION v1.18.89; `npm ci` in
   the main tree first, and the smoke venv brought to the new requirements): v1.18.88 seeds a
@@ -701,6 +703,25 @@ Two things the update brought to light, neither changed:
 
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
+
+### On `main` since v1.18.89 (unreleased)
+
+**2026-12-28: the week's Dependabot updates, all merged** (dependencies only; no database
+change, and none of the packages changes its major version; the owner: "yes, do all of that",
+to the proposal to merge the two open pull requests and record them).
+
+- **#604 to #607** (Babel patches in the web interface's lock file, `b59972975`, `94eb1af49`,
+  `6f2fbd364`, `aff0d3b44`) merged by themselves in the morning.
+- **#602** (pip, `882f59e6f`): FastAPI 0.168.4, Starlette 1.11.2, psycopg 3.3.11, reportlab
+  5.2.0, APScheduler 3.11.4. All checks passed, the dependency audit among them, and so did
+  `test_audit_ignores.py`: reportlab 5.2.0 does not call `ImageMath` (todo 95).
+- **#603** (npm, 57 updates, `84e6e1e64`): Capacitor 9.2.1, axios 1.23.0, Vite 8.4.6,
+  typescript-eslint 8.77.0 among them. Its one red check, `Security Scan (Backend)`, was not the
+  update's doing: the TLS handshake with the audit service timed out and left an empty JSON
+  file, which the next step could not read. A re-run of that job passed.
+- With #604 to #607, the web interface's lock file has 64 package versions changed since
+  v1.18.89.
+- `main`'s CI/CD, E2E and Android build passed on `84e6e1e64`.
 
 ### In v1.18.89
 
@@ -4406,6 +4427,13 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-28.** The week's Dependabot updates are merged (under "On `main`
+since v1.18.89"). No open pull request, no Dependabot alert, no `startup_failure` run, and
+`main`'s CI/CD, E2E and Android build are green on `84e6e1e64`. The one code-scanning alert is
+still #1951 (todo 95), and Pillow's latest release is still 13.0.0. The cloud VM and the Docker
+test install were not looked at; each update to v1.18.89 needs the owner's yes. **Nothing else
+is open that needs no decision.**
+
 **Open work as of 2026-12-22, after the release.** v1.18.89 is released (the top of this plan).
 Pre-flight before it: no open pull request, no Dependabot alert, `main`'s workflows green on
 `66adde89c`, no `startup_failure` run. **One code-scanning alert is open** (#1951, "Unified
@@ -4431,6 +4459,8 @@ decision.
   not pinned (`reportlab` pulls it), so CI gets the release by itself: look at PyPI and at the
   Sunday audit run (27 December and after). Code-scanning alert #1951 (the same advisory, from
   the CI pipeline's SARIF) closes by itself then; dismissing it before is the owner's call.
+  Looked 2026-12-28: the 27 December audit passed (run 52030093360, with the ignore), and PyPI's
+  latest Pillow is 13.0.0.
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "In
   v1.18.89". Released in v1.18.89.
 - ~~**Todo 93: the app's offline cache never installs inside the Android app.**~~ **Done
