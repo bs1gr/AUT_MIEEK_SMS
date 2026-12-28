@@ -10,7 +10,8 @@ dependency updates of 14, 21 and 22 December (FastAPI 0.168.3, Starlette 1.11.1,
 OpenTelemetry 1.46.2, 217 package versions in the web interface's lock file, Vite 8.4.4 among
 them) and, with nothing shipped, #569, #584, #591 and #600 (tests, CI and configuration).
 **No database change:** v1.18.85 to v1.18.89 work on the same database. **The cloud VM and the
-Docker test install are still on v1.18.88**; each update is a yes of its own from the owner.
+Docker test install are on v1.18.89 since 28 December** (below; the owner: "update the VM and the
+test install to v1.18.89").
 **On `main` since it, unreleased:** the dependency updates of 28 December, and todo 96, a fix
 to the release tooling (under "On `main` since v1.18.89").
 
@@ -37,6 +38,16 @@ to the release tooling (under "On `main` since v1.18.89").
   target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
   The APK was not installed on a phone after publication; the Capacitor 9 build and the cache fix
   were tried on the emulator and on the owner's phone as test builds (#588, #590).
+- **The cloud VM, v1.18.88 → v1.18.89** (28 December, 17:17 to 17:21 UTC, from the tag): built in
+  211 s, healthy after 237 s; no migration, so no pre-migration backup (that day's daily backup
+  is from 15:22 UTC). Afterwards: database healthy, no error in the log (the one warning is the
+  standing CSRF notice), `/health/live` 200 over the tailnet, the students API 401 without a
+  sign-in, the keep-alive service and the off-site copy timer active.
+- **The Docker test install, v1.18.88 → v1.18.89 from Control Panel → Updates** (28 December,
+  19:27 to 19:29 local; the assistant started Docker Desktop and the app, and the owner pressed
+  Update): backup `pre_upgrade_2026-12-28_192707`, `/health` v1.18.89 and healthy on its SQLite
+  test database, the same 1 student, 26 courses, 2 enrolments and 1 account as before, no error
+  in the app's log, the update watcher's heartbeat still written. Docker Desktop stopped after.
 
 **Previously: v1.18.88 released 2026-12-14** (tag on `e810cf18e`, 06:11 local, run by the
 assistant; the owner: "remove exit-all, then release v1.18.88"). It carries everything that was
@@ -4443,10 +4454,10 @@ tree as evidence that GitHub is clear.
 **Open work as of 2026-12-28.** The week's Dependabot updates are merged (under "On `main`
 since v1.18.89"). No open pull request, no Dependabot alert, no `startup_failure` run, and
 `main`'s CI/CD, E2E and Android build are green on `84e6e1e64`. The one code-scanning alert is
-still #1951 (todo 95), and Pillow's latest release is still 13.0.0. The cloud VM and the Docker
-test install were not looked at; each update to v1.18.89 needs the owner's yes. Todo 96, filed
-and fixed the same day, is under "On `main` since v1.18.89". **Nothing else is open that needs
-no decision.**
+still #1951 (todo 95), and Pillow's latest release is still 13.0.0. Todo 96, filed and fixed
+the same day, is under "On `main` since v1.18.89"; CI/CD and E2E are green on it too
+(`d3625d4cb`). The cloud VM and the Docker test install were then updated to v1.18.89 on the
+owner's word (the top of this plan). **Nothing else is open that needs no decision.**
 
 **Open work as of 2026-12-22, after the release.** v1.18.89 is released (the top of this plan).
 Pre-flight before it: no open pull request, no Dependabot alert, `main`'s workflows green on
