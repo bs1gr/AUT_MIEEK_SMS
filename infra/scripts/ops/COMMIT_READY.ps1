@@ -582,6 +582,45 @@ function Test-ConftestConfig {
     }
 }
 
+# The editor's "ruff server" runs the venv's ruff.exe (todo 96). When the ruff pin has moved, pip
+# moves the old file to %TEMP%, which from another drive is a copy and a delete, and Windows does
+# not delete a running program: "Access is denied". It does let it be renamed, so the file is put
+# aside first, and the editor goes on with the old copy.
+function Move-RuffExeAside {
+    param([string]$ScriptsDir, [string]$Pip)
+
+    $exe = Join-Path $ScriptsDir "ruff.exe"
+    $copies = @(Get-ChildItem -LiteralPath $ScriptsDir -Filter "ruff.exe.old-*" | Sort-Object LastWriteTime -Descending)
+    # A run that was killed mid-install left no ruff.exe, and pip still counts ruff as installed.
+    if (-not (Test-Path -LiteralPath $exe) -and $copies) {
+        Rename-Item -LiteralPath $copies[0].FullName -NewName "ruff.exe"
+        $copies = @($copies | Select-Object -Skip 1)
+    }
+    # Copies of earlier runs. One that the editor still runs stays for a later run.
+    $copies | Remove-Item -Force -ErrorAction SilentlyContinue
+
+    if (-not (Test-Path -LiteralPath $exe)) { return }
+    $pin = Select-String -LiteralPath "requirements-dev.txt" -Pattern '^ruff==([^\s;#]+)'
+    $shown = if ($Pip -eq "pip") { pip show ruff 2>$null } else { python -m pip show ruff 2>$null }
+    if ($pin -and $shown -contains "Version: $($pin.Matches[0].Groups[1].Value)") { return }
+
+    $aside = "$exe.old-$(Get-Date -Format yyyyMMddHHmmss)"
+    Rename-Item -LiteralPath $exe -NewName (Split-Path $aside -Leaf)
+    return $aside
+}
+
+# After the install: put the old ruff.exe back if pip wrote no new one, else drop it if nothing runs it.
+function Restore-RuffExe {
+    param([string]$Aside)
+
+    if (-not $Aside) { return }
+    if (Test-Path -LiteralPath (Join-Path (Split-Path $Aside) "ruff.exe")) {
+        Remove-Item -LiteralPath $Aside -Force -ErrorAction SilentlyContinue
+    } else {
+        Rename-Item -LiteralPath $Aside -NewName "ruff.exe"
+    }
+}
+
 # Ensure Python backend dependencies are installed (CI-safe)
 function Install-BackendDependencies {
     Write-Section "Backend: Ensure Python Dependencies"
@@ -590,11 +629,17 @@ function Install-BackendDependencies {
         return $true
     }
 
+    $ruffAside = $null
     try {
         Push-Location $BACKEND_DIR
         $pipAvailable = Test-CommandAvailable -Name "pip"
         $pythonAvailable = Test-CommandAvailable -Name "python"
         $installed = $false
+
+        if (($pipAvailable -or $pythonAvailable) -and (Test-Path "requirements-dev.txt")) {
+            $scriptsDir = if ($pipAvailable) { Split-Path (Get-Command pip).Source } else { python -c "import sysconfig; print(sysconfig.get_path('scripts'))" }
+            $ruffAside = Move-RuffExeAside -ScriptsDir $scriptsDir -Pip $(if ($pipAvailable) { "pip" } else { "python" })
+        }
 
         # Determine requirements file (support both runtime split and standard)
         $reqFile = "requirements-runtime.txt"
@@ -654,6 +699,7 @@ function Install-BackendDependencies {
         return $false
     }
     finally {
+        Restore-RuffExe -Aside $ruffAside
         Pop-Location
     }
 }
