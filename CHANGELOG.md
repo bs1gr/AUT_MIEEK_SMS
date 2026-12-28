@@ -65,6 +65,27 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.90] - 2026-12-29
+
+### Bug Fixes
+- **pdf**: the PDF exports put everything on the page (#612)
+- **gate**: a running ruff server no longer stops the dependency step (todo 96) (#610)
+
+### Documentation
+- **plan**: the cloud VM and the Docker test install are on v1.18.89 (#611)
+- **plan**: todo 96, the release script stops on a locked ruff.exe (#609)
+- **plan**: record the 28 December Dependabot updates (#602-#607) (#608)
+- **plan**: v1.18.89 released and verified; #600 and the 22 December Dependabot batch recorded (#601)
+
+### Dependencies
+- bump the npm-minor-patch group across 1 directory with 57 updates (#603)
+- bump the pip-minor-patch group in /src/backend with 5 updates (#602)
+- bump @babel/plugin-transform-modules-commonjs in /src/frontend (#606)
+- bump @babel/plugin-transform-parameters in /src/frontend (#605)
+- bump @babel/plugin-transform-object-rest-spread in /src/frontend (#607)
+- bump @babel/plugin-transform-optional-catch-binding (#604)
+
 ## [1.18.89] - 2026-12-22
 
 ### Features
@@ -5394,6 +5415,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
