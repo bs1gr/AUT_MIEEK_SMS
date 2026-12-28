@@ -38,6 +38,7 @@ except ImportError:
     REPORTLAB_AVAILABLE = False
 
 from backend.models import Attendance, Course, ExportJob, Grade, Student
+from backend.services.pdf_tables import split_tall_row
 
 logger = logging.getLogger(__name__)
 
@@ -287,7 +288,15 @@ def _write_pdf(path: str, title: str, colour: str, headers: List[str], rows: Lis
     elements: List[Flowable] = [Paragraph(title, title_style), Spacer(1, 0.2 * cm)]
     data = [[Paragraph(header, head_style) for header in headers]]
     data += [[Paragraph(_escape(_text(value)), cell_style) for value in row] for row in rows]
-    table = Table(data, repeatRows=1)
+    # A value can be taller than a page: such a row carries on in further rows. ReportLab
+    # chooses the column widths here, so it is asked for them first.
+    measured = Table(data)
+    measured.wrap(document.width, document.height)
+    widths = measured._colWidths
+    fitted = [data[0]]
+    for row in data[1:]:
+        fitted += split_tall_row(row, widths, document.height)
+    table = Table(fitted, repeatRows=1, colWidths=widths)
     table.setStyle(
         TableStyle(
             [

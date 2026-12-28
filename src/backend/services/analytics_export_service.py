@@ -683,17 +683,17 @@ class AnalyticsExportService:
                 summary_table.setStyle(
                     TableStyle(
                         [
-                            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#4472C4")),
-                            ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+                            # The labels are the first column, not the first row: their text is
+                            # white, so the whole column needs the dark background.
+                            ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#4472C4")),
                             ("ALIGN", (0, 0), (-1, -1), "CENTER"),
-                            # Apply base font to all cells, then override header with bold
                             ("FONTNAME", (0, 0), (-1, -1), base_font),
                             ("FONTSIZE", (0, 0), (-1, -1), 10),
-                            ("FONTNAME", (0, 0), (-1, 0), base_font_bold),  # Overrides above for row 0
+                            ("FONTNAME", (0, 0), (0, -1), base_font_bold),
                             ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
                             ("TOPPADDING", (0, 0), (-1, -1), 8),
                             ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
-                            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3F4F6")]),
+                            ("ROWBACKGROUNDS", (1, 0), (-1, -1), [colors.white, colors.HexColor("#F3F4F6")]),
                         ]
                     )
                 )
@@ -714,7 +714,7 @@ class AnalyticsExportService:
                 for item in data["class_averages"][:10]:
                     class_data.append(
                         [
-                            Paragraph(item.get("label", ""), table_cell_style),
+                            Paragraph(escape(str(item.get("label", ""))), table_cell_style),
                             Paragraph(str(item.get("count", 0)), table_cell_style),
                             Paragraph(f"{item.get('average', 0):.2f}%", table_cell_style),
                         ]
@@ -755,7 +755,7 @@ class AnalyticsExportService:
                 for item in data["course_averages"][:15]:
                     course_data.append(
                         [
-                            Paragraph(item.get("label", "")[:30], table_cell_style),
+                            Paragraph(escape(str(item.get("label", ""))[:30]), table_cell_style),
                             Paragraph(str(item.get("count", 0)), table_cell_style),
                             Paragraph(f"{item.get('average', 0):.2f}%", table_cell_style),
                         ]
@@ -794,7 +794,8 @@ class AnalyticsExportService:
                         text = self.shown(value) if i in (5, 6, 7) else str(value)
                         cells.append(Paragraph(escape(text), small_left if i == 0 else small_cell))
                     table_rows.append(cells)
-                widths = [2.2, 0.7, 0.7, 0.7, 0.9, 0.9, 0.9, 0.7, 1.3, 0.7]
+                # Wide enough for the longest heading word in either language.
+                widths = [1.8, 0.7, 0.7, 0.85, 0.9, 0.9, 0.9, 0.95, 1.3, 0.7]
                 elements.append(Paragraph(self.t["students"], heading_style))
                 elements.append(self._pdf_table(table_rows, [w * inch for w in widths], base_font, base_font_bold))
                 elements.append(Spacer(1, 0.2 * inch))
