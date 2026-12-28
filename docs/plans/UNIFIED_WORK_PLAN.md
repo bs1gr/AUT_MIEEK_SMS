@@ -4431,8 +4431,8 @@ tree as evidence that GitHub is clear.
 since v1.18.89"). No open pull request, no Dependabot alert, no `startup_failure` run, and
 `main`'s CI/CD, E2E and Android build are green on `84e6e1e64`. The one code-scanning alert is
 still #1951 (todo 95), and Pillow's latest release is still 13.0.0. The cloud VM and the Docker
-test install were not looked at; each update to v1.18.89 needs the owner's yes. **Nothing else
-is open that needs no decision.**
+test install were not looked at; each update to v1.18.89 needs the owner's yes. **Todo 96
+needs no decision**; nothing else open does without one.
 
 **Open work as of 2026-12-22, after the release.** v1.18.89 is released (the top of this plan).
 Pre-flight before it: no open pull request, no Dependabot alert, `main`'s workflows green on
@@ -4452,6 +4452,16 @@ Capacitor 9 and so **drops Android 7** (minimum API 26) for everyone who updates
 Todos 93 and 94 are done, in #590 and #591; todo 95 waits for a Pillow release, not for a
 decision.
 
+- **Todo 96: the release script stops on a locked `ruff.exe`** (needs no decision; filed
+  2026-12-28, the owner: "add the ruff.exe todo to the plan"). Three times so far: in November,
+  on 14 December and on 22 December. `COMMIT_READY` installs the requirements before it checks
+  anything (`Install-BackendDependencies`: `pip install --upgrade -r requirements-dev.txt`, in
+  every mode but `cleanup`), and `RELEASE_READY`'s pre-flight is such a run. `ruff` is pinned
+  exactly, so only when the pin has moved since the last install must pip replace
+  `.venv\Scripts\ruff.exe`, which the editor's `ruff server` holds open, and the install fails.
+  By hand: rename the file aside (Windows allows that for a running program), then install. Done
+  when a run that finds a newer `ruff` pin gets past this step with the editor open, and a test
+  covers the locked file.
 - **Todo 95: drop the Pillow ignore when Pillow ships a fix** (waits for a release, not for a
   decision). `backend-deps.yml` ignores GHSA-rr9w-vmjp-9cg9 (#600). When a Pillow release newer
   than 13.0.0 lists it as fixed, remove `--ignore-vuln GHSA-rr9w-vmjp-9cg9` there, and
