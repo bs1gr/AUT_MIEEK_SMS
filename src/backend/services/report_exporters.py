@@ -12,6 +12,9 @@ import io
 from datetime import date
 from pathlib import Path
 from typing import Any, Dict, Optional
+from xml.sax.saxutils import escape
+
+from backend.services.pdf_tables import split_tall_row
 
 try:
     from reportlab.lib import colors
@@ -309,6 +312,7 @@ def generate_pdf_report(
         fontName=base_font,
     )
     normal_style = ParagraphStyle("Normal", parent=styles["Normal"], fontName=base_font)
+    note_style = ParagraphStyle("CourseNote", parent=normal_style, fontSize=9, leading=11)
 
     # Title
     elements.append(Paragraph(get_label("title", language), title_style))
@@ -426,7 +430,11 @@ def generate_pdf_report(
         elements.append(Paragraph(get_label("course_breakdown", language), heading_style))
 
         for course in report_data["courses"]:
-            elements.append(Paragraph(f"<b>{course['course_code']}: {course['course_title']}</b>", normal_style))
+            elements.append(
+                Paragraph(
+                    f"<b>{escape(str(course['course_code']))}: {escape(str(course['course_title']))}</b>", normal_style
+                )
+            )
 
             course_data = [[get_label("metric", language), get_label("value", language)]]
 
@@ -449,7 +457,10 @@ def generate_pdf_report(
             # Add course notes if provided
             note_text = (course_notes or {}).get(course["course_code"], "")
             if note_text:
-                course_data.append([get_label("course_notes", language), note_text])
+                # A Paragraph wraps inside the column; a plain string is drawn on as one line.
+                note_markup = "<br/>".join(escape(line) for line in str(note_text).splitlines())
+                note_row = [get_label("course_notes", language), Paragraph(note_markup, note_style)]
+                course_data += split_tall_row(note_row, [2.5 * inch, 3.5 * inch], doc.height)
 
             if len(course_data) > 1:  # If we have data beyond header
                 course_table = Table(course_data, colWidths=[2.5 * inch, 3.5 * inch])
@@ -458,6 +469,7 @@ def generate_pdf_report(
                         [
                             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E0E7FF")),
                             ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+                            ("VALIGN", (0, 0), (-1, -1), "TOP"),
                             ("FONTNAME", (0, 0), (-1, -1), base_font),
                             ("FONTNAME", (0, 0), (0, -1), base_font_bold),
                             ("FONTSIZE", (0, 0), (-1, -1), 9),
@@ -476,7 +488,7 @@ def generate_pdf_report(
         elements.append(Paragraph(get_label("recommendations", language), heading_style))
         for rec in report_data["recommendations"]:
             translated_rec = translate_recommendation(rec, language)
-            elements.append(Paragraph(f"• {translated_rec}", normal_style))
+            elements.append(Paragraph(f"• {escape(str(translated_rec))}", normal_style))
         elements.append(Spacer(1, 0.2 * inch))
 
     # Highlights
@@ -486,7 +498,10 @@ def generate_pdf_report(
             cat = highlight["category"]
             translated_cat = translate_category(cat, language)
             clean_text = strip_category_prefix(highlight["text"], cat)
-            highlight_text = f"<b>{highlight['date_created']}</b> - {translated_cat}: {clean_text}"
+            highlight_text = (
+                f"<b>{escape(str(highlight['date_created']))}</b> - "
+                f"{escape(str(translated_cat))}: {escape(str(clean_text))}"
+            )
             elements.append(Paragraph(f"• {highlight_text}", normal_style))
         elements.append(Spacer(1, 0.2 * inch))
 

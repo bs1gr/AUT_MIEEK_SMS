@@ -3,12 +3,13 @@ import csv
 import zipfile
 import re
 from typing import Any, Dict, List
+from xml.sax.saxutils import escape
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 
 try:
     from reportlab.lib import colors
-    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.pagesizes import landscape, letter
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import inch
     from reportlab.pdfbase import pdfmetrics
@@ -550,8 +551,8 @@ def _apply_table_header(
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = HEADER_FILL
         if center:
-            cell.alignment = Alignment(horizontal="center", vertical=vertical) if vertical else Alignment(
-                horizontal="center"
+            cell.alignment = (
+                Alignment(horizontal="center", vertical=vertical) if vertical else Alignment(horizontal="center")
             )
 
 
@@ -626,7 +627,17 @@ def _pdf_table_response(title: str, headers: list[str], rows: list[list[Any]], f
     font_path = os.path.join(os.path.dirname(__file__), "../fonts/DejaVuSans.ttf")
     pdfmetrics.registerFont(TTFont("DejaVuSans", font_path))
     buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter, leftMargin=0.6 * inch, rightMargin=0.6 * inch)
+    margin = 0.6 * inch
+    # A table with many columns does not fit the paper upright. Turn the page first; if the
+    # words still do not fit, use smaller type and less padding too.
+    for pagesize, header_size, cell_size, padding in (
+        (letter, 9.5, 9, 6),
+        (landscape(letter), 9.5, 9, 6),
+        (landscape(letter), 8, 8, 3),
+    ):
+        if sum(_pdf_word_widths([headers] + rows, header_size, padding)) <= pagesize[0] - 2 * margin:
+            break
+    doc = SimpleDocTemplate(buffer, pagesize=pagesize, leftMargin=margin, rightMargin=margin)
     elements: list[Flowable] = []
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
@@ -642,8 +653,8 @@ def _pdf_table_response(title: str, headers: list[str], rows: list[list[Any]], f
         "TableHeader",
         parent=styles["Normal"],
         fontName="DejaVuSans",
-        fontSize=9.5,
-        leading=11,
+        fontSize=header_size,
+        leading=header_size + 1.5,
         textColor=colors.white,
         alignment=1,
     )
@@ -651,16 +662,19 @@ def _pdf_table_response(title: str, headers: list[str], rows: list[list[Any]], f
         "TableCell",
         parent=styles["Normal"],
         fontName="DejaVuSans",
-        fontSize=9,
-        leading=11,
+        fontSize=cell_size,
+        leading=cell_size + 2,
         alignment=1,
     )
     elements.append(Paragraph(title, title_style))
     elements.append(Spacer(1, 0.2 * inch))
-    wrapped_headers = [Paragraph(str(h), header_style) for h in headers]
-    wrapped_rows = [[Paragraph(str(cell or ""), cell_style) for cell in row] for row in rows]
-    data = [wrapped_headers] + wrapped_rows
-    col_widths = _fit_pdf_column_widths([headers] + rows, doc.width)
+    wrapped_headers = [Paragraph(escape(str(h)), header_style) for h in headers]
+    wrapped_rows = [[Paragraph(escape(_pdf_cell_text(cell)), cell_style) for cell in row] for row in rows]
+    col_widths = _fit_pdf_column_widths([headers] + rows, doc.width, header_size, padding)
+    # A note can be taller than a page: such a row carries on in further rows.
+    data = [wrapped_headers]
+    for row in wrapped_rows:
+        data += split_tall_row(row, col_widths, doc.height, padding)
     table = Table(data, repeatRows=1, colWidths=col_widths)
     table.setStyle(
         TableStyle(
@@ -674,6 +688,8 @@ def _pdf_table_response(title: str, headers: list[str], rows: list[list[Any]], f
                 ("BACKGROUND", (0, 1), (-1, -1), colors.beige),
                 ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), padding),
+                ("RIGHTPADDING", (0, 0), (-1, -1), padding),
             ]
         )
     )
@@ -687,32 +703,54 @@ def _pdf_table_response(title: str, headers: list[str], rows: list[list[Any]], f
     )
 
 
-def _fit_pdf_column_widths(rows: list[list[Any]], available_width: float) -> list[float]:
-    if not rows:
-        return []
-    column_count = max(len(row) for row in rows)
-    max_lengths = [0] * column_count
+def _pdf_cell_text(value: Any) -> str:
+    """A cell's text. A count of 0 is a value, not an empty cell."""
+    return "" if value is None else str(value)
+
+
+def _pdf_word_widths(rows: list[list[Any]], font_size: float = 9.5, padding: float = 6) -> list[float]:
+    """Per column, the width that holds its longest word on one line, padding included.
+
+    Measured in the header's size, the larger of the two, so a cell never needs more.
+    """
+    column_count = max((len(row) for row in rows), default=0)
+    widths = [0.0] * column_count
     for row in rows:
-        for idx in range(column_count):
-            value = row[idx] if idx < len(row) else ""
-            text = str(value or "")
-            max_lengths[idx] = max(max_lengths[idx], len(text))
+        for idx, value in enumerate(row):
+            for word in _pdf_cell_text(value).split():
+                widths[idx] = max(widths[idx], pdfmetrics.stringWidth(word, "DejaVuSans", font_size))
+    # The padding of both sides and 1 point to spare; an address or a link may still be broken.
+    return [min(width + 2 * padding + 1, 2.6 * inch) for width in widths]
+
+
+def _fit_pdf_column_widths(
+    rows: list[list[Any]], available_width: float, font_size: float = 9.5, padding: float = 6
+) -> list[float]:
+    """Column widths that never add up to more than the page holds."""
+    word_widths = _pdf_word_widths(rows, font_size, padding)
+    if not word_widths:
+        return []
+    max_lengths = [0] * len(word_widths)
+    for row in rows:
+        for idx, value in enumerate(row):
+            max_lengths[idx] = max(max_lengths[idx], len(_pdf_cell_text(value)))
 
     char_width = 5.2
     min_width = 0.8 * inch
     max_width = 2.6 * inch
-    widths = [min(max_width, max(min_width, length * char_width)) for length in max_lengths]
+    wanted = [
+        max(word, min(max_width, max(min_width, length * char_width))) for word, length in zip(word_widths, max_lengths)
+    ]
+    if sum(wanted) <= available_width:
+        return wanted
 
-    total = sum(widths)
-    if total > available_width and total > 0:
-        scale = available_width / total
-        widths = [max(min_width, width * scale) for width in widths]
-        total = sum(widths)
-        if total > available_width:
-            overflow = total - available_width
-            widths[-1] = max(min_width, widths[-1] - overflow)
+    if sum(word_widths) > available_width:
+        # Not even the words fit: share the page in proportion, and let some of them break.
+        return [width * available_width / sum(word_widths) for width in word_widths]
 
-    return widths
+    spare = available_width - sum(word_widths)
+    extra = [want - word for want, word in zip(wanted, word_widths)]
+    return [word + spare * more / sum(extra) for word, more in zip(word_widths, extra)]
 
 
 def _build_wrapped_table(
@@ -758,8 +796,8 @@ def _build_wrapped_table(
         leading=cell_font_size + 2,
         alignment=1 if align == "CENTER" else 0,
     )
-    wrapped_headers = [Paragraph(str(h), header_style) for h in headers]
-    wrapped_rows = [[Paragraph(str(cell or ""), cell_style) for cell in row] for row in rows]
+    wrapped_headers = [Paragraph(escape(str(h)), header_style) for h in headers]
+    wrapped_rows = [[Paragraph(escape(_pdf_cell_text(cell)), cell_style) for cell in row] for row in rows]
     data = [wrapped_headers] + wrapped_rows
     col_widths = _fit_pdf_column_widths([headers] + rows, available_width)
     table = Table(data, repeatRows=1, colWidths=col_widths)
@@ -1015,6 +1053,7 @@ from backend.import_resolver import import_names
 from backend.schemas.audit import AuditAction, AuditResource
 from backend.rbac import require_permission
 from backend.services.audit_service import AuditLogger
+from backend.services.pdf_tables import split_tall_row
 
 
 @router.get("/all/zip")
@@ -2991,7 +3030,8 @@ def export_student_report_pdf(student_id: int, request: Request, db: Session = D
         )
         elements.append(
             Paragraph(
-                f"<b>{student.first_name} {student.last_name}</b> ({student.student_id})<br/>{student.email}",
+                f"<b>{escape(f'{student.first_name} {student.last_name}')}</b> "
+                f"({escape(str(student.student_id))})<br/>{escape(str(student.email))}",
                 info_style,
             )
         )
@@ -3040,7 +3080,7 @@ def export_student_report_pdf(student_id: int, request: Request, db: Session = D
                 continue
             elements.append(
                 Paragraph(
-                    f"<b>{course.course_code} - {course.course_name}</b>",
+                    f"<b>{escape(f'{course.course_code} - {course.course_name}')}</b>",
                     ParagraphStyle("CourseTitle", parent=styles["Normal"], fontName="DejaVuSans"),
                 )
             )
@@ -3218,7 +3258,7 @@ def export_course_analytics_pdf(course_id: int, request: Request, db: Session = 
         )
         elements.append(
             Paragraph(
-                f"<b>{course.course_code} - {course.course_name}</b><br/>{t('label_semester', lang)}: {course.semester or not_available(lang)}<br/>{t('label_credits', lang)}: {course.credits or 0}",
+                f"<b>{escape(f'{course.course_code} - {course.course_name}')}</b><br/>{t('label_semester', lang)}: {escape(str(course.semester or not_available(lang)))}<br/>{t('label_credits', lang)}: {course.credits or 0}",
                 info_style,
             )
         )

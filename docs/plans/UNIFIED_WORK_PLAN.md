@@ -12,8 +12,8 @@ them) and, with nothing shipped, #569, #584, #591 and #600 (tests, CI and config
 **No database change:** v1.18.85 to v1.18.89 work on the same database. **The cloud VM and the
 Docker test install are on v1.18.89 since 28 December** (below; the owner: "update the VM and the
 test install to v1.18.89").
-**On `main` since it, unreleased:** the dependency updates of 28 December, and todo 96, a fix
-to the release tooling (under "On `main` since v1.18.89").
+**On `main` since it, unreleased:** the dependency updates of 28 December, todo 96 (a fix to the
+release tooling) and the PDF export fixes of 28 December (under "On `main` since v1.18.89").
 
 - **How it went:** a smoke test of SMS Lite built from `66adde89c` (VERSION v1.18.89; `npm ci` in
   the main tree first, and the smoke venv brought to the new requirements): v1.18.88 seeds a
@@ -716,6 +716,33 @@ The status records of v1.18.73 back to v1.18.67, and the release record of v1.18
 word (moved 2026-11-20, todo 57).
 
 ### On `main` since v1.18.89 (unreleased)
+
+**2026-12-28: the PDF exports put everything on the page** (the owner: "fix the PDF faults and
+include them in v1.18.90"). The v1.18.90 smoke test's PDFs were opened and looked at, and the
+faults below are in v1.18.89 too; no earlier smoke test had looked at a page. Backend only, no
+database change.
+
+- **Grades and daily performance** were wider than the page: the outer columns were cut off and
+  words broke. A table now takes the first layout that holds every word: portrait, landscape,
+  landscape in 8 pt. Column widths never add up to more than the page.
+- **Analytics report:** three summary labels were white on white, and Greek "Μαθήματα" and
+  "Αργοπορίες" broke in the students table's headings.
+- **A count of 0** was drawn as an empty cell.
+- **Typed text was read as markup.** `a<b` in a note or a course name failed the whole export
+  (HTTP 500), `<late>` vanished and `R&D` printed as `R&D;`. Escaped in the table exports, the
+  student report, course analytics, the analytics report, the generated student report and the
+  custom report's name.
+- **A long note failed the export** (`LayoutError`; a daily performance note of 600 characters was
+  enough, and notes have no length limit): a table row cannot break between pages. ReportLab's
+  `splitInRow` draws pages of repeated headings when the table repeats its heading row (seen on the
+  rendered pages; the first tests passed on it), so `services/pdf_tables.py` cuts a tall row into
+  several rows. Used by the table exports, the generated student report (whose course notes also
+  ran off the page as one line), the custom report and the background export.
+- **Custom report:** one long value squeezed the other columns to a letter's width.
+
+`test_pdf_export_layout.py` reads the drawn PDF (positions, colours, text per page). **Not
+changed, read in the code and not tried:** the analytics report's categories table would pass the
+page's edge with more than 13 categories.
 
 **2026-12-28: a running `ruff server` no longer stops the dependency step** (todo 96; release
 tooling and tests only, nothing ships; the owner: "fix the locked ruff.exe todo"). Reproduced
@@ -4450,6 +4477,10 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-28, evening.** v1.18.90 is being released (the owner: "release the 28
+December updates"), with the PDF export fixes under "On `main` since v1.18.89". The cloud VM
+and the test install stay on v1.18.89 until the owner says otherwise.
 
 **Open work as of 2026-12-28.** The week's Dependabot updates are merged (under "On `main`
 since v1.18.89"). No open pull request, no Dependabot alert, no `startup_failure` run, and

@@ -37,6 +37,7 @@ except ImportError:
 from backend.config import settings
 from backend.models import Attendance, Course, DailyPerformance, GeneratedReport, Grade, Report, Student, User
 from backend.services.email_notification_service import EmailNotificationService
+from backend.services.pdf_tables import split_tall_row
 from backend.services.report_exporters import register_report_fonts
 
 logger = logging.getLogger(__name__)
@@ -1377,7 +1378,7 @@ class CustomReportGenerationService:
         report_title = title
         if not report_title:
             report_title = "Προσαρμοσμένη Αναφορά" if self._language == "el" else "Custom Report"
-        elements: List[Flowable] = [Paragraph(report_title, title_style), Spacer(1, 0.2 * inch)]
+        elements: List[Flowable] = [Paragraph(escape(str(report_title)), title_style), Spacer(1, 0.2 * inch)]
 
         safe_headers: List[Flowable] = [Paragraph(escape(str(header)), header_style) for header in headers]
         col_count = max(len(headers), 1)
@@ -1408,7 +1409,8 @@ class CustomReportGenerationService:
             row_lengths = [len(str(self._stringify_value(row[index]))) for row in rows if index < len(row)]
             max_length = max([header_length, *row_lengths, 6])
             font_factor = body_font_size * 0.62
-            return max(72.0, max_length * font_factor + 12)
+            # Capped, so that one long value does not squeeze the other columns to a letter's width.
+            return min(doc.width / 2, max(72.0, max_length * font_factor + 12))
 
         estimated_widths = [_estimate_column_width(index) for index in range(col_count)]
         total_estimated_width = sum(estimated_widths) or doc.width
@@ -1426,6 +1428,19 @@ class CustomReportGenerationService:
         if total_width < doc.width:
             extra = (doc.width - total_width) / col_count
             col_widths = [width + extra for width in col_widths]
+
+        # A value can be taller than a page: such a row carries on in further rows. The group
+        # rows move down with them, so their positions are counted again.
+        fitted: List[List[Flowable]] = []
+        group_positions: List[int] = []
+        for index, table_row in enumerate(table_data):
+            if index in group_row_indices:
+                group_positions.append(len(fitted))
+            if index == 0 or index in group_row_indices:
+                fitted.append(table_row)
+            else:
+                fitted += split_tall_row(table_row, col_widths, doc.height)
+        table_data, group_row_indices = fitted, group_positions
 
         table = Table(table_data, repeatRows=1, colWidths=col_widths)
 
