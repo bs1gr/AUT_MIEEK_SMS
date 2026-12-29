@@ -805,23 +805,11 @@ class AnalyticsExportService:
                 elements.append(Paragraph(self.t["categories"], heading_style))
                 elements.append(Paragraph(escape(self.t["legend"]), normal_style))
                 elements.append(Spacer(1, 0.1 * inch))
-                columns = categories["columns"]
-                table_rows = [[Paragraph(escape(name), small_header) for name in [self.t["student"], *columns]]]
-                table_rows.append(
-                    [Paragraph(f"<b>{escape(self.t['class_average'])}</b>", small_left)]
-                    + [Paragraph(f"<b>{self.shown(v)}</b>", small_cell) for v in categories.get("averages") or []]
+                elements.extend(
+                    self._pdf_category_tables(
+                        categories, small_header, small_cell, small_left, base_font, base_font_bold
+                    )
                 )
-                for student in categories["students"]:
-                    signals = student.get("signals") or []
-                    row_cells = [Paragraph(escape(student.get("name", "")), small_left)]
-                    for c, value in enumerate(student.get("cells") or []):
-                        row_cells.append(
-                            Paragraph(self._pdf_marked(value, signals[c] if c < len(signals) else None), small_cell)
-                        )
-                    table_rows.append(row_cells)
-                first = 2.2 * inch
-                rest = max((10 * inch - first) / max(len(columns), 1), 0.6 * inch)
-                elements.append(self._pdf_table(table_rows, [first] + [rest] * len(columns), base_font, base_font_bold))
                 elements.append(Spacer(1, 0.2 * inch))
 
             # Add generated timestamp at end
@@ -862,6 +850,65 @@ class AnalyticsExportService:
             )
         )
         return table
+
+    def _pdf_category_tables(
+        self,
+        categories: Dict[str, Any],
+        small_header: ParagraphStyle,
+        small_cell: ParagraphStyle,
+        small_left: ParagraphStyle,
+        base_font: str,
+        base_font_bold: str,
+    ) -> List[Flowable]:
+        """One column per category, in as many tables as the page's width needs (plan todo 97).
+
+        Every column holds the longest word of its heading; each table starts with the students.
+        """
+        columns = categories["columns"]
+        first = 2.2 * inch
+        available = 10 * inch - first
+
+        def needed(name: str) -> float:
+            words = [pdfmetrics.stringWidth(word, base_font_bold, small_header.fontSize) for word in name.split()]
+            # The padding of both sides and 1 point to spare.
+            return min(max([0.6 * inch, *(width + 13 for width in words)]), available)
+
+        need = [needed(name) for name in columns]
+        groups: List[List[int]] = [[]]
+        for index, width in enumerate(need):
+            if groups[-1] and sum(need[i] for i in groups[-1]) + width > available:
+                groups.append([])
+            groups[-1].append(index)
+        share = available / max(len(group) for group in groups)
+
+        def figure(values: List[Any], index: int) -> Any:
+            return values[index] if index < len(values) else None
+
+        averages = categories.get("averages") or []
+        tables: List[Flowable] = []
+        for group in groups:
+            widths = [max(need[i], share) for i in group]
+            if sum(widths) > available + 0.01:
+                spare = (available - sum(need[i] for i in group)) / len(group)
+                widths = [need[i] + spare for i in group]
+            headings = [self.t["student"], *(columns[i] for i in group)]
+            rows = [[Paragraph(escape(heading), small_header) for heading in headings]]
+            rows.append(
+                [Paragraph(f"<b>{escape(self.t['class_average'])}</b>", small_left)]
+                + [Paragraph(f"<b>{self.shown(figure(averages, i))}</b>", small_cell) for i in group]
+            )
+            for student in categories["students"]:
+                cells = student.get("cells") or []
+                signals = student.get("signals") or []
+                marks = [self._pdf_marked(figure(cells, i), figure(signals, i)) for i in group]
+                rows.append(
+                    [Paragraph(escape(student.get("name", "")), small_left)]
+                    + [Paragraph(mark, small_cell) for mark in marks]
+                )
+            if tables:
+                tables.append(Spacer(1, 0.15 * inch))
+            tables.append(self._pdf_table(rows, [first, *widths], base_font, base_font_bold))
+        return tables
 
     def _pdf_student_view(
         self,
