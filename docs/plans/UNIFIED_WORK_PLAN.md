@@ -1,16 +1,43 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.90
+**Current Version**: 1.18.91
 **Last Updated**: December 29, 2026
-**Status**: ✅ **v1.18.90 released 2026-12-29** (tag on `64ab56c5d`, published 02:41 local, run by
+**Status**: ✅ **v1.18.91 released 2026-12-29** (tag on `b51f7b749`, published 21:34 local, run by
+the assistant; the owner: "release v1.18.91"). It carries todos 97 and 98 (under "In v1.18.91"):
+the analytics PDF's categories table stays on the page (#614) and the Android app's heartbeat
+follows the server address (#615). **No database change:** v1.18.85 to v1.18.91 work on the same
+database. **The cloud VM and the Docker test install are on v1.18.90**; an update of either needs
+the owner's yes. The phone gets the heartbeat fix when the new APK is installed on it.
+
+- **How it went:** a smoke test of the code of `48835c24b` first: v1.18.90 seeds a profile of
+  SMS Lite (17/17), v1.18.91 on it (15/15), every page as a teacher (14) and an administrator
+  (17) in English and Greek, an encrypted backup made, listed and restored (4 students before and
+  after), the update check offers no update, v1.18.90 again on it (6/6). The packaged app's PDFs
+  were looked at, with 15 categories on a course without evaluation rules: two tables inside the
+  margins, both with the students' names. (In a course with rules the table shows the rules'
+  categories only.) The same upgrade and pages on PostgreSQL 14 from source, with no error in the
+  server's log. The Android app, a debug build of the same code, on an emulator (Android 16):
+  server setup, sign-in, 10 pages, the offline cache with 82 files, no error, and 13 heartbeats
+  in 130 s to the server with SMS Lite still running. (The first Android run could not connect:
+  the script started SMS Lite before the emulator, and Lite stopped after 90 s with no page open,
+  as it should; the script now starts the emulator first.) `RELEASE_READY` passed in one run
+  (19:42 to 21:15, at least 11 GB free throughout); the hand-written release body again went in
+  while the installer was building. CI/CD, E2E, the Android build check and the Docker build
+  check (amd64 and arm64) were green on `b51f7b749` before the tag.
+- **Verified:** installer 89,131,760 B, SHA-256 `1462afb6…4c2d` = GitHub's digest, Authenticode
+  Valid (AUT MIEEK, `2693C1B1…075D`, DigiCert timestamp), file version v1.18.91, not the local
+  build (90,737,432 B); APK 4,702,004 B `034e9ee0…6d31` = digest, versionCode 118091, min SDK 26,
+  target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
+  The APK was not installed on a phone.
+
+**Previously: v1.18.90 released 2026-12-29** (tag on `64ab56c5d`, published 02:41 local, run by
 the assistant; the owner: "release the 28 December updates", then "fix the PDF faults and include
 them in v1.18.90"). It carries everything that was on `main` since v1.18.89 (under "In v1.18.90"):
 the dependency updates of 28 December (FastAPI 0.168.4, Starlette 1.11.2, psycopg 3.3.11,
 ReportLab 5.2.0, APScheduler 3.11.4, Capacitor 9.2.1, axios 1.23.0, Vite 8.4.6 among them), the
 PDF export fixes (#612) and, with nothing shipped, todo 96. **No database change:** v1.18.85 to
 v1.18.90 work on the same database. **The cloud VM and the Docker test install are on v1.18.90
-since 29 December** (below; the owner: "update the VM and the test install to v1.18.90"). **On
-`main` since, unreleased:** todos 97 and 98 (under "In v1.18.91").
+since 29 December** (below; the owner: "update the VM and the test install to v1.18.90").
 
 - **How it went:** the smoke test of SMS Lite from `ecf42b0dd` passed its claims, and then the
   PDF pages were opened for the first time: faults that v1.18.89 has too. After the fixes (#612),
@@ -4532,6 +4559,11 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-29, evening.** v1.18.91 is released with todos 97 and 98 (the top of
+this plan). The cloud VM and the Docker test install stay on v1.18.90: an update needs the
+owner's yes. Still waiting on others: todo 95 (a Pillow release) and GitHub's answer on the
+purge ticket. **Nothing else is open that needs no decision.**
 
 **Open work as of 2026-12-29, late morning.** Todos 97 and 98 are done (under "In
 v1.18.91"), on `main` and unreleased: a release needs the owner's yes, and the Android fix
