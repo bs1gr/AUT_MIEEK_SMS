@@ -10,7 +10,7 @@ ReportLab 5.2.0, APScheduler 3.11.4, Capacitor 9.2.1, axios 1.23.0, Vite 8.4.6 a
 PDF export fixes (#612) and, with nothing shipped, todo 96. **No database change:** v1.18.85 to
 v1.18.90 work on the same database. **The cloud VM and the Docker test install are on v1.18.90
 since 29 December** (below; the owner: "update the VM and the test install to v1.18.90"). **On
-`main` since, unreleased:** todo 97 (under "In v1.18.91").
+`main` since, unreleased:** todos 97 and 98 (under "In v1.18.91").
 
 - **How it went:** the smoke test of SMS Lite from `ecf42b0dd` passed its claims, and then the
   PDF pages were opened for the first time: faults that v1.18.89 has too. After the fixes (#612),
@@ -762,6 +762,13 @@ word (moved 2026-11-20, todo 57).
   and the columns that do not fit go into further tables that start with the students again. New
   tests in `test_pdf_export_layout.py` (3 to 40 categories, English and Greek), which fail on
   the old code from 13 categories on; a Greek page with 16 categories was looked at.
+- **Todo 98: the Android app's heartbeat follows the server address** (29 December). The hook
+  worked out its address once, and the app saves or changes its server's address without
+  reloading, so the beats stayed on the old one. Seen on the emulator (Android 16) against the
+  packaged SMS Lite: after first setup the app of v1.18.90 sent its 13 beats in 130 s to its own
+  `https://localhost`, and Lite stopped with the app still on its sign-in page; with the fix all
+  13 went to the server and Lite stayed up. The address is now worked out at every beat, and a
+  404 stops the beats to that address only.
 
 ### In v1.18.90
 
@@ -4526,6 +4533,11 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-29, late morning.** Todos 97 and 98 are done (under "In
+v1.18.91"), on `main` and unreleased: a release needs the owner's yes, and the Android fix
+reaches the phone only with one. Still waiting on others: todo 95 (a Pillow release) and
+GitHub's answer on the purge ticket. **Nothing else is open that needs no decision.**
+
 **Open work as of 2026-12-29, morning.** The cloud VM and the Docker test install are on
 v1.18.90 (the top of this plan). Todo 97 is done (under "In v1.18.91"). Still waiting on others:
 todo 95 (a Pillow release) and GitHub's answer on the purge ticket. **One item is open that needs
@@ -4579,10 +4591,8 @@ decision.
   latest Pillow is 13.0.0.
 - ~~**Todo 97: the analytics PDF's categories table passes the page's edge with more than 13
   categories.**~~ **Done 2026-12-29**, under "In v1.18.91".
-- **Todo 98: the Android app's heartbeat may go to the wrong address in its first session.** Read
-  in the code on 2026-12-28, not tried: `useLiteHeartbeat` works out its address once, so after
-  the server is first set up it may still beat `https://localhost`. SMS Lite stops after 90 s
-  without a request, so a Lite server used only by the app could stop while the app is open.
+- ~~**Todo 98: the Android app's heartbeat goes to the wrong address in its first session.**~~
+  **Done 2026-12-29**, under "In v1.18.91".
 - ~~**Todo 96: the release script stops on a locked `ruff.exe`.**~~ **Done 2026-12-28**, under
   "In v1.18.90".
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "In

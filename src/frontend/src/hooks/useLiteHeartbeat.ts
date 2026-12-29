@@ -24,8 +24,10 @@ const newPageId = (): string => {
  *
  * Runs on every page because a page cannot tell from its address whether the server is Lite:
  * phones and other PCs reach a Lite PC over the LAN. A server without the endpoint (Docker,
- * QNAP, the dev backend) answers 404 to the first beat, and the page stops there. Plain fetch,
- * not the API client, so a beat never touches the session or the offline/error handling.
+ * QNAP, the dev backend) answers 404 to the first beat, and the page stops beating that address.
+ * Plain fetch, not the API client, so a beat never touches the session or the offline/error
+ * handling. The address is worked out at every beat: the Android app saves or changes its
+ * server's address without reloading the page (plan todo 98).
  *
  * Plan todo 67 (the owner, 2026-11-22: "set 5 hours open"): a browser can slow down or freeze a
  * page in the background, and a frozen page sends nothing, so Lite stopped under a page that was
@@ -37,23 +39,32 @@ const newPageId = (): string => {
 export function useLiteHeartbeat(): void {
   useEffect(() => {
     if (typeof window === 'undefined' || typeof fetch !== 'function') return undefined;
-    const base = `${getApiBaseUrl().replace(/\/$/, '')}/lite/heartbeat`;
     const page = newPageId();
     let stopped = false;
+    let current = ''; // the address of the latest beat
+    let notLite = ''; // the address that answered 404
 
     const visibility = () => (typeof document !== 'undefined' && document.visibilityState === 'hidden' ? 'hidden' : 'visible');
-    const urlFor = (state: string) => `${base}?page=${encodeURIComponent(page)}&state=${state}`;
+    const address = () => `${getApiBaseUrl().replace(/\/$/, '')}/lite/heartbeat`;
 
     const beat = async (state: string = visibility(), keepalive = false) => {
       if (stopped) return;
+      const base = address();
+      if (base !== current) {
+        current = base;
+        liteServer = false; // not known of this server yet
+      }
+      if (base === notLite) return;
       try {
-        const response = await fetch(urlFor(state), { method: 'GET', cache: 'no-store', credentials: 'omit', keepalive });
+        const url = `${base}?page=${encodeURIComponent(page)}&state=${state}`;
+        const response = await fetch(url, { method: 'GET', cache: 'no-store', credentials: 'omit', keepalive });
         // Read the body: until it is read the browser keeps the request open, so the page never
         // goes network-idle (it broke every E2E wait for 'networkidle', 2026-10-13).
         await response.text().catch(() => undefined);
+        if (base !== current) return; // the address changed while this beat was on its way
         if (response.status === 404) {
-          stopped = true; // not an SMS Lite server
-          window.clearInterval(timer);
+          notLite = base;
+          liteServer = false;
         } else if (response.ok) {
           liteServer = true;
         }
@@ -62,9 +73,7 @@ export function useLiteHeartbeat(): void {
       }
     };
 
-    const timer = window.setInterval(() => {
-      if (!stopped) void beat();
-    }, LITE_HEARTBEAT_INTERVAL_MS);
+    const timer = window.setInterval(() => void beat(), LITE_HEARTBEAT_INTERVAL_MS);
     void beat();
 
     // Into the background: say so before the browser slows the page down or freezes it; back
