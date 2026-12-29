@@ -345,3 +345,57 @@ def test_a_background_export_value_longer_than_a_page_is_exported(tmp_path):
 
     assert "LAST-WORD" in _pages_of_a_tall_row(target.read_bytes(), "Code")[-1]
     assert _off_page(target.read_bytes()) == []
+
+
+# The categories table takes one column per category (plan todo 97): with many of them it ran past
+# the margins and then off the page, and a narrow column broke its heading in the middle of a word.
+MARGIN = 36  # half an inch, in points
+NAMES = ["Homework", "Participation", "Laboratory", "Presentation", "Coursework", "Attendance"]
+
+
+def _categories_pdf(db, language: str, headings: list[str]) -> bytes:
+    from backend.services.analytics_export_service import AnalyticsExportService
+
+    cells = [float(60 + i % 40) for i in range(len(headings))]
+    students = [
+        {"name": name, "cells": cells, "signals": ["difficulty"] * len(headings)}
+        for name in ("Δέσποινα Δημητρίου", "Ανδρέας Παπαδόπουλος")
+    ]
+    categories = {"columns": headings, "averages": cells, "students": students}
+    service = AnalyticsExportService(db=db, language=language)
+    return service.export_dashboard_to_pdf(filename="categories.pdf", data={"categories": categories})
+
+
+@pytest.mark.parametrize("language", ["en", "el"])
+@pytest.mark.parametrize("count", [3, 13, 14, 16, 40])
+def test_the_categories_table_stays_within_the_margins(clean_db, language, count):
+    # A number after each name tells the columns apart.
+    headings = [f"{NAMES[i % len(NAMES)]} {i + 101}" for i in range(count)]
+
+    content = _categories_pdf(clean_db, language, headings)
+
+    outside = [
+        f"{x0:.0f}..{x1:.0f} of {width:.0f}"
+        for width, rects, _ in _drawn(content)
+        for x0, _, x1, _, _ in rects
+        if x0 < MARGIN - 0.5 or x1 > width - MARGIN + 0.5
+    ]
+    assert outside == []
+    words = _text(content).split()
+    assert [word for heading in headings for word in heading.split() if word not in words] == []
+    assert [number for number in (h.split()[1] for h in headings) if words.count(number) != 1] == []
+
+
+def test_every_part_of_a_split_categories_table_names_the_students(clean_db):
+    content = _categories_pdf(clean_db, "en", [f"{NAMES[i % len(NAMES)]} {i + 101}" for i in range(40)])
+
+    text = _text(content)
+    parts = text.count("Class Average")
+    assert parts > 1
+    assert text.count("Δέσποινα") == parts
+
+
+def test_a_category_name_wider_than_the_page_is_still_exported(clean_db):
+    content = _categories_pdf(clean_db, "en", ["x" * 400, "Homework"])
+
+    assert _off_page(content) == []

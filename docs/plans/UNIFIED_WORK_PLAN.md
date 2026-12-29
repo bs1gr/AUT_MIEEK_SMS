@@ -8,8 +8,9 @@ them in v1.18.90"). It carries everything that was on `main` since v1.18.89 (und
 the dependency updates of 28 December (FastAPI 0.168.4, Starlette 1.11.2, psycopg 3.3.11,
 ReportLab 5.2.0, APScheduler 3.11.4, Capacitor 9.2.1, axios 1.23.0, Vite 8.4.6 among them), the
 PDF export fixes (#612) and, with nothing shipped, todo 96. **No database change:** v1.18.85 to
-v1.18.90 work on the same database. **The cloud VM and the Docker test install are still on
-v1.18.89: each update needs the owner's yes.**
+v1.18.90 work on the same database. **The cloud VM and the Docker test install are on v1.18.90
+since 29 December** (below; the owner: "update the VM and the test install to v1.18.90"). **On
+`main` since, unreleased:** todo 97 (under "In v1.18.91").
 
 - **How it went:** the smoke test of SMS Lite from `ecf42b0dd` passed its claims, and then the
   PDF pages were opened for the first time: faults that v1.18.89 has too. After the fixes (#612),
@@ -29,6 +30,17 @@ v1.18.89: each update needs the owner's yes.**
   build (90,761,544 B); APK 4,701,948 B `34dca8b6…504c` = digest, versionCode 118090, min SDK 26,
   target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
   The APK was not installed on a phone.
+- **The cloud VM, v1.18.89 → v1.18.90** (29 December, 06:59 to 07:03 UTC, from the tag): built in
+  177 s, healthy after 202 s; no migration, so no pre-migration backup (the daily backup of 28
+  December, 15:22 UTC, is there). Afterwards: database connected, no error in the log (the one
+  warning is the standing CSRF notice), `/health` v1.18.90 from the VM and over the tailnet, the
+  students API 401 without a sign-in, the keep-alive service and the off-site copy timer active.
+- **The Docker test install, v1.18.89 → v1.18.90 from Control Panel → Updates** (29 December,
+  09:05 to 09:07 local; the assistant started the app and the owner pressed Update): database
+  backup `sms_backup_20261229_090538_E8E1A001.db`, `/health` v1.18.90 and healthy on its SQLite
+  test database, the same 1 student, 26 courses, 2 enrolments, no grades and 1 account as before,
+  no error in the app's log, the update watcher running again. **It stays on SQLite** (the owner,
+  29 December: "keep it on SQLite"); the real database is the cloud VM's.
 
 **Previously: v1.18.89 released 2026-12-22** (tag on `542064821`, 17:33 local, run by the
 assistant; the owner: "release v1.18.89"). It carries everything that was on `main` since
@@ -740,6 +752,16 @@ Two things the update brought to light, neither changed:
 
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
+
+### In v1.18.91
+
+- **Todo 97: the analytics PDF's categories table stays on the page** (29 December). The student
+  column took 2.2 inches and each category at least 0.6, with 10 inches between the margins: 14
+  categories passed them, 16 left the page, and a 0.6-inch column broke a heading such as
+  "Homework" in the middle of the word. Each column now holds the longest word of its heading,
+  and the columns that do not fit go into further tables that start with the students again. New
+  tests in `test_pdf_export_layout.py` (3 to 40 categories, English and Greek), which fail on
+  the old code from 13 categories on; a Greek page with 16 categories was looked at.
 
 ### In v1.18.90
 
@@ -4504,6 +4526,11 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-29, morning.** The cloud VM and the Docker test install are on
+v1.18.90 (the top of this plan). Todo 97 is done (under "In v1.18.91"). Still waiting on others:
+todo 95 (a Pillow release) and GitHub's answer on the purge ticket. **One item is open that needs
+no decision: todo 98.**
+
 **Open work as of 2026-12-29, after the release.** v1.18.90 is released (the top of this plan)
 and was the latest release when checked. The cloud VM and the Docker test install are on
 v1.18.89: **each update to v1.18.90 needs the owner's yes** (the test install from its Updates
@@ -4550,9 +4577,8 @@ decision.
   the CI pipeline's SARIF) closes by itself then; dismissing it before is the owner's call.
   Looked 2026-12-28: the 27 December audit passed (run 52030093360, with the ignore), and PyPI's
   latest Pillow is 13.0.0.
-- **Todo 97: the analytics PDF's categories table passes the page's edge with more than 13
-  categories.** Found 2026-12-28 by reading `export_dashboard_to_pdf` (each category gets at
-  least 0.6 inch), not tried.
+- ~~**Todo 97: the analytics PDF's categories table passes the page's edge with more than 13
+  categories.**~~ **Done 2026-12-29**, under "In v1.18.91".
 - **Todo 98: the Android app's heartbeat may go to the wrong address in its first session.** Read
   in the code on 2026-12-28, not tried: `useLiteHeartbeat` works out its address once, so after
   the server is first set up it may still beat `https://localhost`. SMS Lite stops after 90 s
