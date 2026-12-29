@@ -66,6 +66,16 @@ This project adheres to Keep a Changelog principles and uses semantic versioning
 
 
 
+
+## [1.18.91] - 2026-12-29
+
+### Bug Fixes
+- **android**: the heartbeat follows the server address (todo 98) (#615)
+- **pdf**: the analytics categories table stays on the page (todo 97) (#614)
+
+### Documentation
+- **plan**: v1.18.90 released and verified (#613)
+
 ## [1.18.90] - 2026-12-29
 
 ### Bug Fixes
@@ -5415,6 +5425,7 @@ For detailed changelog entries from versions prior to 1.9.7, see:
 [1.9.2]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.1]: https://github.com/bs1gr/AUT_MIEEK_SMS/compare/$11.18.3...$11.18.3
 [1.9.0]: https://github.com/bs1gr/AUT_MIEEK_SMS/releases/tag/$11.18.3
+
 
 
 
