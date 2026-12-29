@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useLiteHeartbeat, LITE_HEARTBEAT_INTERVAL_MS, isLiteServer } from '../useLiteHeartbeat';
 
-vi.mock('@/utils/serverUrl', () => ({ getApiBaseUrl: () => '/api/v1' }));
+const server = vi.hoisted(() => ({ base: '/api/v1' }));
+vi.mock('@/utils/serverUrl', () => ({ getApiBaseUrl: () => server.base }));
 
 const BEAT = /^\/api\/v1\/lite\/heartbeat\?page=([^&]+)&state=(visible|hidden|closed)$/;
 
@@ -17,6 +18,7 @@ describe('useLiteHeartbeat', () => {
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     visibility = 'visible';
+    server.base = '/api/v1';
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
   });
 
@@ -67,6 +69,44 @@ describe('useLiteHeartbeat', () => {
 
     await vi.advanceTimersByTimeAsync(LITE_HEARTBEAT_INTERVAL_MS * 2);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  // Plan todo 98: the Android app saves its server's address on the setup page, or changes it,
+  // without reloading. The beats stayed on the address the app had when it started.
+  describe('when the server address changes while the page is open', () => {
+    const LITE = 'http://192.168.1.20:8000/api/v1';
+    const urls = () => fetchMock.mock.calls.map(([url]) => String(url).split('?')[0]);
+
+    // What answers at each address: the app's own files before setup, SMS Lite, any other server.
+    const serve = (statuses: Record<string, number>) =>
+      fetchMock.mockImplementation(async (url: string) => reply(statuses[url.split('/lite/')[0]] ?? 404));
+
+    it.each([200, 404])('beats the new address, whatever the old one answered (%i)', async (before) => {
+      serve({ '/api/v1': before, [LITE]: 200 });
+      renderHook(() => useLiteHeartbeat());
+      await vi.advanceTimersByTimeAsync(0);
+
+      server.base = LITE;
+      await vi.advanceTimersByTimeAsync(LITE_HEARTBEAT_INTERVAL_MS * 2);
+
+      expect(urls().slice(-2)).toEqual([`${LITE}/lite/heartbeat`, `${LITE}/lite/heartbeat`]);
+      expect(isLiteServer()).toBe(true);
+    });
+
+    it('no longer counts as SMS Lite once the page is pointed at another server', async () => {
+      const OTHER = 'https://sms.example.test/api/v1';
+      serve({ [LITE]: 200 });
+      server.base = LITE;
+      renderHook(() => useLiteHeartbeat());
+      await vi.advanceTimersByTimeAsync(0);
+      expect(isLiteServer()).toBe(true);
+
+      server.base = OTHER;
+      await vi.advanceTimersByTimeAsync(LITE_HEARTBEAT_INTERVAL_MS * 3);
+
+      expect(isLiteServer()).toBe(false);
+      expect(urls().filter((url) => url.startsWith(OTHER))).toHaveLength(1); // its 404 is enough
+    });
   });
 
   // Plan todo 67 (the owner, 2026-11-22): a page in the background counts as open for 5 hours.
