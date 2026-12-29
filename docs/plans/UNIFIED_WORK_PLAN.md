@@ -1,8 +1,36 @@
 # Unified Work Plan - Student Management System
 
-**Current Version**: 1.18.89
-**Last Updated**: December 28, 2026
-**Status**: ✅ **v1.18.89 released 2026-12-22** (tag on `542064821`, 17:33 local, run by the
+**Current Version**: 1.18.90
+**Last Updated**: December 29, 2026
+**Status**: ✅ **v1.18.90 released 2026-12-29** (tag on `64ab56c5d`, published 02:41 local, run by
+the assistant; the owner: "release the 28 December updates", then "fix the PDF faults and include
+them in v1.18.90"). It carries everything that was on `main` since v1.18.89 (under "In v1.18.90"):
+the dependency updates of 28 December (FastAPI 0.168.4, Starlette 1.11.2, psycopg 3.3.11,
+ReportLab 5.2.0, APScheduler 3.11.4, Capacitor 9.2.1, axios 1.23.0, Vite 8.4.6 among them), the
+PDF export fixes (#612) and, with nothing shipped, todo 96. **No database change:** v1.18.85 to
+v1.18.90 work on the same database. **The cloud VM and the Docker test install are still on
+v1.18.89: each update needs the owner's yes.**
+
+- **How it went:** the smoke test of SMS Lite from `ecf42b0dd` passed its claims, and then the
+  PDF pages were opened for the first time: faults that v1.18.89 has too. After the fixes (#612),
+  the test again on the same code (`4ac2603b2`, the tree of `1548045ee`): v1.18.89 seeds a profile
+  (17/17), v1.18.90 on it (15/15), every page as a teacher (14) and an administrator (17) in
+  English and Greek, an encrypted backup made, listed and restored (4 students before and after),
+  the update check says "no update", v1.18.89 again on it (6/6), and the packaged app's PDF pages
+  looked at. The same upgrade and pages on PostgreSQL 14 from source (the two error lines in its
+  log are one Windows connection reset). The Android app, a debug build of `ecf42b0dd`, on an
+  emulator (Android 16): server setup, sign-in, 10 pages, the offline cache with 82 files, no
+  error. `RELEASE_READY` passed in one run (23:08 to 00:34, at least 10 GB free throughout); the
+  hand-written release body again went in while the installer was building. CI/CD, E2E, the
+  Android build check and the Docker build check (amd64 and arm64) were green on `64ab56c5d`
+  before the tag.
+- **Verified:** installer 89,108,864 B, SHA-256 `81dae467…d870` = GitHub's digest, Authenticode
+  Valid (AUT MIEEK, `2693C1B1…075D`, DigiCert timestamp), file version v1.18.90, not the local
+  build (90,761,544 B); APK 4,701,948 B `34dca8b6…504c` = digest, versionCode 118090, min SDK 26,
+  target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
+  The APK was not installed on a phone.
+
+**Previously: v1.18.89 released 2026-12-22** (tag on `542064821`, 17:33 local, run by the
 assistant; the owner: "release v1.18.89"). It carries everything that was on `main` since
 v1.18.88 (under "In v1.18.89"): #588 (the Android app on Capacitor 9: **Android 7, API 24 and
 25, can no longer install it**; minimum API 26), #590 (the app's offline cache installs), the
@@ -12,8 +40,6 @@ them) and, with nothing shipped, #569, #584, #591 and #600 (tests, CI and config
 **No database change:** v1.18.85 to v1.18.89 work on the same database. **The cloud VM and the
 Docker test install are on v1.18.89 since 28 December** (below; the owner: "update the VM and the
 test install to v1.18.89").
-**On `main` since it, unreleased:** the dependency updates of 28 December, todo 96 (a fix to the
-release tooling) and the PDF export fixes of 28 December (under "On `main` since v1.18.89").
 
 - **How it went:** a smoke test of SMS Lite built from `66adde89c` (VERSION v1.18.89; `npm ci` in
   the main tree first, and the smoke venv brought to the new requirements): v1.18.88 seeds a
@@ -715,7 +741,7 @@ Two things the update brought to light, neither changed:
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
 
-### On `main` since v1.18.89 (unreleased)
+### In v1.18.90
 
 **2026-12-28: the PDF exports put everything on the page** (the owner: "fix the PDF faults and
 include them in v1.18.90"). The v1.18.90 smoke test's PDFs were opened and looked at, and the
@@ -4478,15 +4504,22 @@ tree as evidence that GitHub is clear.
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
 
+**Open work as of 2026-12-29, after the release.** v1.18.90 is released (the top of this plan)
+and was the latest release when checked. The cloud VM and the Docker test install are on
+v1.18.89: **each update to v1.18.90 needs the owner's yes** (the test install from its Updates
+page, which the owner presses; the VM from the tag; no migration on either). Still waiting on
+others: todo 95 (a Pillow release) and GitHub's answer on the purge ticket. **Two items are open
+that need no decision: todos 97 and 98.**
+
 **Open work as of 2026-12-28, evening.** v1.18.90 is being released (the owner: "release the 28
-December updates"), with the PDF export fixes under "On `main` since v1.18.89". The cloud VM
+December updates"), with the PDF export fixes under "In v1.18.90". The cloud VM
 and the test install stay on v1.18.89 until the owner says otherwise.
 
-**Open work as of 2026-12-28.** The week's Dependabot updates are merged (under "On `main`
-since v1.18.89"). No open pull request, no Dependabot alert, no `startup_failure` run, and
+**Open work as of 2026-12-28.** The week's Dependabot updates are merged (under "In
+v1.18.90"). No open pull request, no Dependabot alert, no `startup_failure` run, and
 `main`'s CI/CD, E2E and Android build are green on `84e6e1e64`. The one code-scanning alert is
 still #1951 (todo 95), and Pillow's latest release is still 13.0.0. Todo 96, filed and fixed
-the same day, is under "On `main` since v1.18.89"; CI/CD and E2E are green on it too
+the same day, is under "In v1.18.90"; CI/CD and E2E are green on it too
 (`d3625d4cb`). The cloud VM and the Docker test install were then updated to v1.18.89 on the
 owner's word (the top of this plan). **Nothing else is open that needs no decision.**
 
@@ -4517,8 +4550,15 @@ decision.
   the CI pipeline's SARIF) closes by itself then; dismissing it before is the owner's call.
   Looked 2026-12-28: the 27 December audit passed (run 52030093360, with the ignore), and PyPI's
   latest Pillow is 13.0.0.
+- **Todo 97: the analytics PDF's categories table passes the page's edge with more than 13
+  categories.** Found 2026-12-28 by reading `export_dashboard_to_pdf` (each category gets at
+  least 0.6 inch), not tried.
+- **Todo 98: the Android app's heartbeat may go to the wrong address in its first session.** Read
+  in the code on 2026-12-28, not tried: `useLiteHeartbeat` works out its address once, so after
+  the server is first set up it may still beat `https://localhost`. SMS Lite stops after 90 s
+  without a request, so a Lite server used only by the app could stop while the app is open.
 - ~~**Todo 96: the release script stops on a locked `ruff.exe`.**~~ **Done 2026-12-28**, under
-  "On `main` since v1.18.89".
+  "In v1.18.90".
 - ~~**Todo 92: Capacitor 9 for the Android app.**~~ **Done 2026-12-21 (#588)**, under "In
   v1.18.89". Released in v1.18.89.
 - ~~**Todo 93: the app's offline cache never installs inside the Android app.**~~ **Done
