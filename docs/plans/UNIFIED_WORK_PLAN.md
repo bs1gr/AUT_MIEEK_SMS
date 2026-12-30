@@ -1,13 +1,14 @@
 # Unified Work Plan - Student Management System
 
 **Current Version**: 1.18.91
-**Last Updated**: December 29, 2026
+**Last Updated**: December 30, 2026
 **Status**: ✅ **v1.18.91 released 2026-12-29** (tag on `b51f7b749`, published 21:34 local, run by
 the assistant; the owner: "release v1.18.91"). It carries todos 97 and 98 (under "In v1.18.91"):
 the analytics PDF's categories table stays on the page (#614) and the Android app's heartbeat
 follows the server address (#615). **No database change:** v1.18.85 to v1.18.91 work on the same
 database. **The cloud VM and the Docker test install are on v1.18.90**; an update of either needs
-the owner's yes. The phone gets the heartbeat fix when the new APK is installed on it.
+the owner's yes. The phone gets the heartbeat fix when the new APK is installed on it. **On
+`main` since, unreleased:** dependency updates of build tools only (under "In v1.18.92").
 
 - **How it went:** a smoke test of the code of `48835c24b` first: v1.18.90 seeds a profile of
   SMS Lite (17/17), v1.18.91 on it (15/15), every page as a teacher (14) and an administrator
@@ -779,6 +780,18 @@ Two things the update brought to light, neither changed:
 
 The status records of v1.18.73 back to v1.18.67, and the release record of v1.18.66, are in part 4 of [`UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md`](./UNIFIED_WORK_PLAN_ARCHIVE_2026_H2.md), word for
 word (moved 2026-11-20, todo 57).
+
+### In v1.18.92
+
+- **Dependency updates of 30 December** (merged by themselves): `tar` 8.2.1 → 8.2.3 in the web
+  interface (#617), `minimatch` 11.0.10 → 11.0.31 in the web interface (#619) and at the root
+  (#618). The Android build check of #619's branch failed because Maven Central answered "429 Too
+  Many Requests"; it passed on `main` (`bdd22c658`) 16 minutes later.
+- **The second copy of `minimatch`** (30 December): `glob` kept its own at 11.0.23, below the
+  fixed 11.0.25 of GHSA-p9q2-3w37-w9wr (Dependabot alert 351; a build tool, nothing shipped).
+  `npm update` leaves such a copy, so its entry was taken out of the web interface's lock file:
+  `glob` now uses the 11.0.31 above it. `npm ci`, `npm ls` and `npm audit` (no findings) and a
+  production build (88 files for offline use, as before) on the new lock file.
 
 ### In v1.18.91
 
@@ -4559,6 +4572,11 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-30, morning.** The dependency updates of 30 December and Dependabot
+alert 351 are dealt with (under "In v1.18.92"). Unchanged: the cloud VM and the test install
+stay on v1.18.90 until the owner says otherwise; todo 95 (a Pillow release, still 13.0.0) and
+GitHub's purge ticket wait on others. **Nothing else is open that needs no decision.**
 
 **Open work as of 2026-12-29, evening.** v1.18.91 is released with todos 97 and 98 (the top of
 this plan). The cloud VM and the Docker test install stay on v1.18.90: an update needs the
