@@ -6,9 +6,10 @@
 the assistant; the owner: "release v1.18.91"). It carries todos 97 and 98 (under "In v1.18.91"):
 the analytics PDF's categories table stays on the page (#614) and the Android app's heartbeat
 follows the server address (#615). **No database change:** v1.18.85 to v1.18.91 work on the same
-database. **The cloud VM and the Docker test install are on v1.18.90**; an update of either needs
-the owner's yes. The phone gets the heartbeat fix when the new APK is installed on it. **On
-`main` since, unreleased:** dependency updates of build tools only (under "In v1.18.92").
+database. **The cloud VM and the Docker test install are on v1.18.91 since 30 December** (below;
+the owner: "update the VM and the test install to v1.18.91"). **The owner's phone has the
+v1.18.91 app too** (30 December: "android app updated properly, all ok"). **On `main` since,
+unreleased:** dependency updates of build tools only (under "In v1.18.92").
 
 - **How it went:** a smoke test of the code of `48835c24b` first: v1.18.90 seeds a profile of
   SMS Lite (17/17), v1.18.91 on it (15/15), every page as a teacher (14) and an administrator
@@ -29,7 +30,18 @@ the owner's yes. The phone gets the heartbeat fix when the new APK is installed 
   Valid (AUT MIEEK, `2693C1B1…075D`, DigiCert timestamp), file version v1.18.91, not the local
   build (90,737,432 B); APK 4,702,004 B `034e9ee0…6d31` = digest, versionCode 118091, min SDK 26,
   target 37, signer `686fb6ed…d2ea` as before; the release body equals the notes file; latest.
-  The APK was not installed on a phone.
+  The APK was not installed on a phone before publishing; the owner installed it on 30 December.
+- **The cloud VM, v1.18.90 → v1.18.91** (30 December, 08:39 to 08:42 UTC, from the tag): built in
+  110 s, healthy after 135 s; no migration, so no pre-migration backup (the daily backup of 29
+  December, 15:04 UTC, is there). Afterwards: database connected, no error in the log (the one
+  warning is the standing CSRF notice), `/health` v1.18.91 from the VM and over the tailnet, the
+  students API 401 without a sign-in, the keep-alive service and the off-site copy timer active.
+- **The Docker test install, v1.18.90 → v1.18.91 from Control Panel → Updates** (30 December,
+  11:14 to 11:16 local; the assistant started the app and the owner pressed Update): database
+  backup `sms_backup_20261230_111505_02CC10BD.db`, the installer it downloaded = the published
+  one, `/health` v1.18.91 and healthy on its SQLite test database, the same 1 student, 26
+  courses, 2 enrolments, no grades and 1 account as before, no error in the app's log, the update
+  watcher writing its heartbeat.
 
 **Previously: v1.18.90 released 2026-12-29** (tag on `64ab56c5d`, published 02:41 local, run by
 the assistant; the owner: "release the 28 December updates", then "fix the PDF faults and include
@@ -4572,6 +4584,10 @@ tree as evidence that GitHub is clear.
 *and GradingView now fetches a student's courses with one `getByStudent` request instead of one per course*
 *(active enrolments only, matching the per-course endpoint; `GradingView.enrollments.test.tsx` fails on the old code).*
 *What is left is below.*
+
+**Open work as of 2026-12-30, late morning.** The cloud VM, the Docker test install and the
+owner's phone are on v1.18.91 (the top of this plan). Still waiting on others: todo 95 (a Pillow release) and GitHub's
+purge ticket. **Nothing else is open that needs no decision.**
 
 **Open work as of 2026-12-30, morning.** The dependency updates of 30 December and Dependabot
 alert 351 are dealt with (under "In v1.18.92"). Unchanged: the cloud VM and the test install
