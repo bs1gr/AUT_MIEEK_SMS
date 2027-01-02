@@ -292,7 +292,7 @@ def _write_pdf(path: str, title: str, colour: str, headers: List[str], rows: Lis
     # chooses the column widths here, so it is asked for them first.
     measured = Table(data)
     measured.wrap(document.width, document.height)
-    widths = measured._colWidths
+    widths = measured._colWidths  # type: ignore[attr-defined]
     fitted = [data[0]]
     for row in data[1:]:
         fitted += split_tall_row(row, widths, document.height)

@@ -1168,9 +1168,11 @@ jobs:
           pip install -r src/backend/requirements.txt
 
       - name: Run pip-audit for CVE detection (primary security tool)
+        # One advisory is ignored on purpose (plan todo 95): Pillow <= 13.0.0 has no fixed release,
+        # and the application/reportlab never call ImageMath (pinned by test_audit_ignores.py).
         run: |
-          pip-audit --desc --format json > backend-audit.json || true
-          pip-audit --desc --format markdown > backend-audit.md || true
+          pip-audit --desc --format json --ignore-vuln GHSA-rr9w-vmjp-9cg9 > backend-audit.json || true
+          pip-audit --desc --format markdown --ignore-vuln GHSA-rr9w-vmjp-9cg9 > backend-audit.md || true
           echo "✅ pip-audit scan complete"
 
       - name: Convert pip-audit to SARIF format

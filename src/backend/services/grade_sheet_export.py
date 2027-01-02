@@ -798,7 +798,7 @@ def build_pdf(sheet: Dict[str, Any], *, lang: str = "en", teacher: Optional[str]
             style.append(("LINEABOVE", (0, -1), (-1, -1), 1, colors.black))
         else:
             style.append(("SPAN", (0, 1), (-1, 1)))
-        table.setStyle(TableStyle(style))
+        table.setStyle(TableStyle(style))  # type: ignore[arg-type]
         story += [table, Spacer(1, 4 * mm)]
 
     for note in _notes(sheet, labels):

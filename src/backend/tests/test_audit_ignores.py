@@ -26,7 +26,10 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-AUDIT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "backend-deps.yml"
+AUDIT_WORKFLOWS = [
+    REPO_ROOT / ".github" / "workflows" / "backend-deps.yml",
+    REPO_ROOT / ".github" / "workflows" / "ci-cd-pipeline.yml",
+]
 IGNORED_ADVISORIES = ["GHSA-rr9w-vmjp-9cg9"]
 # Built here so that this file does not contain the word it looks for.
 IMAGE_MATH = "Image" + "Math"
@@ -44,10 +47,13 @@ def _python_files(root: Path) -> Iterator[Path]:
 
 
 def test_the_audit_ignores_exactly_the_pillow_advisory():
-    ignored = re.findall(r"--ignore-vuln[ =](\S+)", AUDIT_WORKFLOW.read_text(encoding="utf-8"))
-    assert ignored == IGNORED_ADVISORIES, (
-        f"backend-deps.yml ignores {ignored}; the only advisory with a reason on record is "
-        f"{IGNORED_ADVISORIES}. A new ignore needs its own reason, test and plan todo."
+    ignored_by_workflow = {
+        path.name: set(re.findall(r"--ignore-vuln[ =](\S+)", path.read_text(encoding="utf-8")))
+        for path in AUDIT_WORKFLOWS
+    }
+    assert all(ignored == set(IGNORED_ADVISORIES) for ignored in ignored_by_workflow.values()), (
+        f"audit workflows ignore {ignored_by_workflow}; the only advisory with a reason on record "
+        f"is {IGNORED_ADVISORIES}. A new ignore needs its own reason, test and plan todo."
     )
 
 
@@ -79,6 +85,8 @@ def test_reportlab_never_calls_imagemath():
 
 
 def test_the_workflow_says_why_and_where_the_premise_is_pinned():
-    text = AUDIT_WORKFLOW.read_text(encoding="utf-8")
-    assert "test_audit_ignores.py" in text
-    assert "plan todo 95" in text
+    backend_workflow = AUDIT_WORKFLOWS[0].read_text(encoding="utf-8")
+    ci_workflow = AUDIT_WORKFLOWS[1].read_text(encoding="utf-8")
+    assert "test_audit_ignores.py" in backend_workflow
+    assert "plan todo 95" in backend_workflow
+    assert "GHSA-rr9w-vmjp-9cg9" in ci_workflow
